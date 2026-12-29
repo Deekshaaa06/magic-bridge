@@ -31,7 +31,7 @@ When the **Sundering Eclipse** swallowed the sky, the Heart Crystal fractured an
 ### Narrative Arc Across Three Levels
 | Act / Level | Setting | Story Beat | Emotional Tone |
 | :--- | :--- | :--- | :--- |
-| **Level 1** | **Sunlit Shallows** | Lyra leaves the Dawn Watchtower and learns to weave Lumen Bridges across tranquil drifting stones to awaken the **Meadow Beacon**. | Wonder, discovery, calm confidence |
+| **Level 1** | **Magical Training Room** | Lyra enters a beginner-friendly practice chamber to learn movement, jumping, magical bridge weaving, and Aether management without hazards. | Wonder, discovery, calm confidence |
 | **Level 2** | **Whispering Mist Ruins** | Descending into the fog-shrouded ruins of the fallen Causeway, Lyra navigates ancient drifting monoliths and crumbling sigil platforms to restore the **Mist Sanctum**. | Mystery, tension, careful poise |
 | **Level 3** | **Celestial Spire** | Amid shimmering auroras and hovering **Shadow Rifts**, Lyra ascends the broken spire using arcane boost pads and strict Aether mastery to reignite the **Heart Crystal**. | Awe, urgency, triumphant mastery |
 
@@ -68,10 +68,10 @@ Guide Lyra from the starting island to the glowing **Sanctum Beacon** on the fin
 
 ## 4. Three-Level Progression & Difficulty Design
 
-| Metric | Level 1: Sunlit Shallows | Level 2: Whispering Mist Ruins | Level 3: Celestial Spire |
+| Metric | Level 1: Magical Training Room | Level 2: Whispering Mist Ruins | Level 3: Celestial Spire |
 | :--- | :--- | :--- | :--- |
 | **Atmosphere / Sky** | Warm golden dawn sky, cumulus clouds | Emerald-teal twilight mist, distant spires | Indigo-violet starfield with emerald/rose auroras |
-| **Gaps / Crossing Challenges** | 3 wide gaps with stepping stones | 5 mixed horizontal & vertical gaps | 6 multi-tiered puzzle gaps with hazards |
+| **Gaps / Crossing Challenges** | Short flat course with stepping stones and no hazards | 5 mixed horizontal & vertical gaps | 6 multi-tiered puzzle gaps with hazards |
 | **Max Spell Energy (Aether)** | `135` | `130` | `140` |
 | **Optimal Estimated Usage** | ~`85–130` Aether (less with hops) | ~`75–119` Aether | ~`60–139` Aether |
 | **Naive Brute-Force Cost** | ~`170+` (exceeds span limit/budget) | ~`200+` (fails without timing/shards) | ~`240+` (blocked by rifts + budget) |

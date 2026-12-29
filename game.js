@@ -95,7 +95,7 @@
     {
       id: 0,
       numeral: 'I',
-      name: 'Sunlit Shallows',
+      name: 'Magical Training Room',
       actLabel: 'LEVEL 1 OF 3',
       biome: 'dawn',
       worldW: WORLD_W,
@@ -103,37 +103,39 @@
       maxEnergy: 120,
       starThresholds: [1, 30, 55],
       story:
-        'At first light, Lyra leaves the Dawn Watchtower with her master’s Lumen Staff. ' +
-        'Between her and the Meadow Beacon yawn dangerous sky-gaps—use the drifting Echo Stones ' +
-        'to shorten every spell and conserve your Aether.',
+        'Welcome to the Magical Training Room. Practice A and D or the arrow keys to move, ' +
+        'press Space or W to jump, and drag or press B to weave a bridge. The short course ' +
+        'has no rifts or fragile platforms, so take your time and learn how Aether is spent.',
       completionStory:
-        'Golden fire blossoms atop the Meadow Beacon! A warm tremor ripples across the ' +
-        'cloud sea, revealing the mist-shrouded ruins of the ancient Causeway ahead.',
+        'The Training Beacon shines! Your movement, jumping, and bridge skills are ready, ' +
+        'and the first real journey beyond the training room now awaits.',
       mechanics: [
-        { label: '✦ Drag to Weave Bridges', kind: '' },
-        { label: '◇ Echo Stones Save Aether', kind: 'gold' },
-        { label: '◆ 3 Shards (+16 Each)', kind: '' },
+        { label: 'A/D or Arrows — Move', kind: '' },
+        { label: 'Space/W — Jump', kind: 'gold' },
+        { label: 'B or Drag — Magic Bridge', kind: '' },
+        { label: '◆ Collect Shards to Restore Aether', kind: 'gold' },
       ],
-      spawn: { x: 108, y: 456 },
+      spawn: { x: 108, y: 476 },
       platforms: [
-        // Start Platform
-        { id: 'l1_i1', type: 'island', x: 42, y: 500, w: 175, h: 145, rune: true, waterfall: true, arch: true, isStart: true },
-        // Echo Stone 1
-        { id: 'l1_s1', type: 'stone', x: 412, y: 472, w: 72, h: 28 },
-        // Mid Island
-        { id: 'l1_i2', type: 'island', x: 576, y: 468, w: 148, h: 165, rune: true, trees: 1, crystal: true, waystone: true },
-        // Echo Stone 2
-        { id: 'l1_s2', type: 'stone', x: 916, y: 416, w: 68, h: 28 },
-        // Destination Platform
-        { id: 'l1_goal', type: 'island', x: 1068, y: 400, w: 170, h: 215, rune: true, isGoal: true, trees: 1, crystal: true },
+        // Beginner start platform
+        { id: 'l1_i1', type: 'island', x: 42, y: 520, w: 220, h: 170, rune: true, arch: true, isStart: true },
+        // Short stepping stones keep the first bridge practical
+        { id: 'l1_s1', type: 'stone', x: 330, y: 500, w: 90, h: 28 },
+        { id: 'l1_s2', type: 'stone', x: 520, y: 500, w: 90, h: 28 },
+        // Wide rest platform
+        { id: 'l1_i2', type: 'island', x: 650, y: 520, w: 170, h: 170, rune: true, crystal: true, waystone: true },
+        // Final stepping stone
+        { id: 'l1_s3', type: 'stone', x: 915, y: 500, w: 90, h: 28 },
+        // Safe destination beacon
+        { id: 'l1_goal', type: 'island', x: 1080, y: 520, w: 160, h: 170, rune: true, isGoal: true, crystal: true },
       ],
       shards: [
-        { x: 315, y: 440, value: 16 },
-        { x: 650, y: 396, value: 16 },
-        { x: 1026, y: 355, value: 16 },
+        { x: 375, y: 455, value: 16 },
+        { x: 735, y: 465, value: 16 },
+        { x: 1120, y: 470, value: 16 },
       ],
       rifts: [],
-      goal: { x: 1160, y: 400 },
+      goal: { x: 1160, y: 520 },
     },
     {
       id: 1,
