@@ -3914,6 +3914,12 @@
   // ----------------------------- Input Events -------------------------------
   window.addEventListener('resize', resizeCanvas);
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && mode === 'playing') {
+      setMode('paused');
+    }
+  });
+
   window.addEventListener('keydown', (e) => {
     const code = e.code;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'Tab'].includes(code)) {
