@@ -28,6 +28,13 @@
 
   const COYOTE_TIME = 0.13;
   const JUMP_BUFFER = 0.13;
+  const GROUND_ACCEL = 1850;
+  const GROUND_FRICTION = 1650;
+  const AIR_ACCEL = 1220;
+  const AIR_DRAG = 260;
+  const FALL_GRAVITY_MULT = 1.18;
+  const MAX_FALL_SPEED = 900;
+  const LEDGE_STEP_TOLERANCE = 10;
 
   // ----------------------------- Characters ---------------------------------
   const CHARACTERS = {
@@ -481,6 +488,8 @@
     boostCooldown: 0,
     invulnTimer: 0,
     casting: false,
+    scaleX: 1,
+    scaleY: 1,
   };
 
   let checkpoint = { x: 100, y: 400 };
@@ -676,6 +685,8 @@
     player.boostCooldown = 0;
     player.invulnTimer = 0;
     player.casting = false;
+    player.scaleX = 1;
+    player.scaleY = 1;
 
     checkpoint = { x: levelDef.spawn.x, y: levelDef.spawn.y };
     pointer.dragging = false;
@@ -1007,27 +1018,46 @@
     }
   }
 
+  function moveToward(cur, target, maxDelta) {
+    if (cur < target) return Math.min(target, cur + maxDelta);
+    if (cur > target) return Math.max(target, cur - maxDelta);
+    return cur;
+  }
+
   function updatePlayer(dt) {
     if (player.boostCooldown > 0) player.boostCooldown -= dt;
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
 
-    // Carry player on moving platform
+    const wasGrounded = player.grounded;
+    const prevVy = player.vy;
+
+    // Spring squash & stretch smoothly back to neutral
+    player.scaleX = lerp(player.scaleX, 1, Math.min(1, dt * 14));
+    player.scaleY = lerp(player.scaleY, 1, Math.min(1, dt * 14));
+
+    // Carry player smoothly on moving Drift Platforms
     if (player.grounded && player.standingPlatform) {
       player.x += player.standingPlatform.dx;
       player.y += player.standingPlatform.dy;
     }
 
+    // Smooth horizontal movement (snappier on ground, responsive control in air)
     const moveDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const accel = player.grounded ? GROUND_ACCEL : AIR_ACCEL;
+    const decel = player.grounded ? GROUND_FRICTION : AIR_DRAG;
+
     if (moveDir !== 0) {
       player.facing = moveDir;
-      player.vx = lerp(player.vx, moveDir * MOVE_SPEED, Math.min(1, dt * 16));
-      player.animTime += dt * 10;
+      const turnBoost = Math.sign(player.vx) !== 0 && Math.sign(player.vx) !== moveDir ? 1.5 : 1;
+      player.vx = moveToward(player.vx, moveDir * MOVE_SPEED, accel * turnBoost * dt);
+      if (player.grounded) {
+        player.animTime += dt * (7.5 + (Math.abs(player.vx) / MOVE_SPEED) * 4.5);
+      }
     } else {
-      player.vx = lerp(player.vx, 0, Math.min(1, dt * 14));
-      if (Math.abs(player.vx) < 4) player.vx = 0;
+      player.vx = moveToward(player.vx, 0, decel * dt);
     }
 
-    // Timers
+    // Coyote time & jump buffer timers for forgiving platforming
     if (player.grounded) {
       player.coyoteTimer = COYOTE_TIME;
     } else {
@@ -1038,12 +1068,15 @@
       player.jumpBufferTimer -= dt;
     }
 
+    // Jump takeoff (Space / W / Up)
     if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
       player.vy = JUMP_VEL;
       player.grounded = false;
       player.standingPlatform = null;
       player.coyoteTimer = 0;
       player.jumpBufferTimer = 0;
+      player.scaleX = 0.84;
+      player.scaleY = 1.18;
       sfx.playJump();
       const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
       spawnParticles(player.x + player.w / 2, player.y + player.h, 8, hero.sparkle, {
@@ -1059,13 +1092,36 @@
     const prevCenterX = prevX + player.w / 2;
     const prevBottom = prevY + player.h;
 
-    // Apply gravity & integrate
-    player.vy = Math.min(920, player.vy + GRAVITY * dt);
-    player.x += player.vx * dt;
-    player.y += player.vy * dt;
+    // Gravity with crisp variable jump height & slight extra fall weight
+    const grav = player.vy > 0 ? GRAVITY * FALL_GRAVITY_MULT : GRAVITY;
+    player.vy = Math.min(MAX_FALL_SPEED, player.vy + grav * dt);
 
-    // World X bounds
-    player.x = clamp(player.x, 12, levelDef.worldW - player.w - 12);
+    // ---- Step 1: Horizontal movement + solid island side-wall collision ----
+    player.x += player.vx * dt;
+    player.x = clamp(player.x, 8, levelDef.worldW - player.w - 8);
+
+    for (const p of platforms) {
+      if (p.type !== 'island') continue;
+      // Match upper cliff face (allowing small ledge step-up tolerance at top rim)
+      const wallTop = p.y + LEDGE_STEP_TOLERANCE;
+      const wallBot = p.y + p.h * 0.72;
+      const overlapsY = player.y + player.h > wallTop && player.y < wallBot;
+      if (!overlapsY) continue;
+
+      const overlapsX = player.x + player.w > p.x && player.x < p.x + p.w;
+      if (!overlapsX) continue;
+
+      if (prevX + player.w <= p.x + 6) {
+        player.x = p.x - player.w;
+        player.vx = 0;
+      } else if (prevX >= p.x + p.w - 6) {
+        player.x = p.x + p.w;
+        player.vx = 0;
+      }
+    }
+
+    // ---- Step 2: Vertical movement + ground / platform / bridge collision ----
+    player.y += player.vy * dt;
 
     const centerX = player.x + player.w / 2;
     const bottom = player.y + player.h;
@@ -1074,10 +1130,9 @@
     let landedPlat = null;
     let bestSurfaceY = Infinity;
 
-    // 1. Check solid platform top surfaces (one-way top for stones/drift/fragile, solid sides for islands)
+    // Check platforms & Arcane Boost Pads
     for (const p of platforms) {
       if (p.type === 'boost') {
-        // Arcane Boost Pad trigger
         if (
           player.boostCooldown <= 0 &&
           player.vy >= -80 &&
@@ -1090,6 +1145,8 @@
           player.grounded = false;
           player.standingPlatform = null;
           player.boostCooldown = 0.25;
+          player.scaleX = 0.78;
+          player.scaleY = 1.24;
           p.pulse = 1;
           sfx.playBoost();
           screenShake = Math.max(screenShake, 5);
@@ -1108,7 +1165,8 @@
       if (p.type === 'fragile' && p.state === 'broken') continue;
 
       const withinX = player.x + player.w - 4 > p.x && player.x + 4 < p.x + p.w;
-      if (withinX && player.vy >= 0 && prevBottom <= p.y + 16 && bottom >= p.y - 2) {
+      const topSnap = wasGrounded ? LEDGE_STEP_TOLERANCE + 8 : 16;
+      if (withinX && player.vy >= 0 && prevBottom <= p.y + topSnap && bottom >= p.y - 2) {
         if (p.y < bestSurfaceY) {
           bestSurfaceY = p.y;
           landed = true;
@@ -1117,15 +1175,16 @@
       }
     }
 
-    // 2. Check Magic Bridges (smooth sloped one-way surfaces)
+    // Check Magic Bridges (smooth sloped one-way surfaces — jump UP through freely, walk smoothly across!)
     for (const b of bridges) {
-      if (centerX >= b.x1 - 8 && centerX <= b.x2 + 8) {
+      if (centerX >= b.x1 - 10 && centerX <= b.x2 + 10) {
         const prevSurf = bridgeYAt(b, prevCenterX);
         const surfY = bridgeYAt(b, centerX);
+        const slopeSnap = wasGrounded ? 20 : 16;
         if (
           player.vy >= -35 &&
-          prevBottom <= prevSurf + 18 &&
-          bottom >= surfY - 8
+          prevBottom <= prevSurf + slopeSnap &&
+          bottom >= surfY - (wasGrounded ? 10 : 6)
         ) {
           if (surfY < bestSurfaceY) {
             bestSurfaceY = surfY;
@@ -1137,6 +1196,18 @@
     }
 
     if (landed) {
+      if (!wasGrounded && prevVy > 150) {
+        player.scaleX = 1.18;
+        player.scaleY = 0.84;
+        const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+        spawnParticles(player.x + player.w / 2, bestSurfaceY, 6, hero.sparkle, {
+          speed: 70,
+          life: 0.32,
+          gravity: 55,
+          size: 2.8,
+        });
+      }
+
       player.y = bestSurfaceY - player.h;
       player.vy = 0;
       player.grounded = true;
@@ -2538,8 +2609,9 @@
       ctx.globalAlpha = 0.55;
     }
 
-    ctx.translate(cx, player.y);
-    ctx.scale(player.facing, 1);
+    ctx.translate(cx, player.y + player.h);
+    ctx.scale(player.facing * player.scaleX, player.scaleY);
+    ctx.translate(0, -player.h);
 
     drawHeroSprite(ctx, selectedChar, {
       time,
@@ -2852,7 +2924,19 @@
     const code = e.code;
     if (code === 'KeyA' || code === 'ArrowLeft') keys.left = false;
     if (code === 'KeyD' || code === 'ArrowRight') keys.right = false;
-    if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') keys.jump = false;
+    if (code === 'KeyW' || code === 'ArrowUp' || code === 'Space') {
+      keys.jump = false;
+      // Variable jump height: release jump early for crisp short hops
+      if (mode === 'playing' && player.vy < -180 && player.boostCooldown <= 0) {
+        player.vy *= 0.56;
+      }
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    keys.left = false;
+    keys.right = false;
+    keys.jump = false;
   });
 
   canvas.addEventListener('contextmenu', (e) => {
