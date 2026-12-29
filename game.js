@@ -203,52 +203,59 @@
     {
       id: 2,
       numeral: 'III',
-      name: 'Celestial Spire',
+      name: 'Enchanted Dark Kingdom',
       actLabel: 'LEVEL 3 OF 3',
-      biome: 'aurora',
+      biome: 'darkKingdom',
       worldW: WORLD_W,
       worldH: WORLD_H,
-      maxEnergy: 98,
-      starThresholds: [1, 24, 42],
+      maxEnergy: 88,
+      starThresholds: [1, 22, 38],
+      timeLimit: 120,
       story:
-        'At the edge of the stars, Shadow Rifts fracture the air and sever careless bridges. ' +
-        'Use the Arcane Boost Pad to soar over the void, glide beneath the rift, and carry ' +
-        'your hero to the Heart Crystal with razor-sharp Aether mastery.',
+        'Beyond the shifting mist lies the Enchanted Dark Kingdom, a forbidden realm of black ' +
+        'floating citadels and violet magical barriers. Read the wide gaps, route around every ' +
+        'barrier, conserve Aether, and reach the final Heart Crystal.',
       completionStory:
-        'The Heart Crystal blazes across the heavens! Ribbons of pure Aether reweave the ' +
-        'Great Causeway, uniting every floating island of Aethelgard once more.',
+        'The dark kingdom awakens beneath the Heart Crystal! Its wards fall silent, revealing ' +
+        'the restored Great Causeway and the end of the journey.',
       mechanics: [
-        { label: '▲ Arcane Boost Pad', kind: 'gold' },
-        { label: '◉ Shadow Rifts Block Bridges', kind: 'warn' },
-        { label: '◆ 3 Starlight Shards (+18)', kind: '' },
+        { label: '◆ Wide-Gap Bridge Planning', kind: 'gold' },
+        { label: '◇ Magical Barriers Block Routes', kind: 'warn' },
+        { label: '▲ Advanced Boost Pads', kind: '' },
+        { label: '◷ 120 Second Final Challenge', kind: 'warn' },
       ],
       spawn: { x: 88, y: 504 },
       platforms: [
         // Start Platform
-        { id: 'l3_i1', type: 'island', x: 42, y: 548, w: 162, h: 125, rune: true, arch: true, crystal: true, isStart: true },
-        // Boost Pad 1 on Start Platform
-        { id: 'l3_b1', type: 'boost', x: 148, y: 536, w: 46, h: 12 },
-        // Echo Stone 1 (Boost landing above Rift 1)
-        { id: 'l3_s1', type: 'stone', x: 342, y: 385, w: 80, h: 28 },
-        // Mid Island
-        { id: 'l3_i2', type: 'island', x: 592, y: 465, w: 126, h: 185, rune: true, waystone: true, crystal: true, waterfall: true },
-        // Drift 1 (Horizontal beneath Rift 2)
-        { id: 'l3_d1', type: 'drift', x: 750, y: 472, w: 72, h: 24, axis: 'x', amp: 38, speed: 1.08, phase: 0.4 },
-        // Fragile Sigil 1
-        { id: 'l3_f1', type: 'fragile', x: 922, y: 452, w: 68, h: 22 },
-        // Destination Platform (Heart Crystal Spire)
-        { id: 'l3_goal', type: 'island', x: 1090, y: 355, w: 150, h: 270, rune: true, isGoal: true, crystal: true, waterfall: true },
+        { id: 'l3_i1', type: 'island', x: 42, y: 548, w: 150, h: 125, rune: true, arch: true, crystal: true, isStart: true },
+        { id: 'l3_b1', type: 'boost', x: 148, y: 536, w: 44, h: 12 },
+        // Wide Gap 1 relay
+        { id: 'l3_d1', type: 'drift', x: 286, y: 502, w: 66, h: 24, axis: 'x', amp: 42, speed: 0.94, phase: 0 },
+        { id: 'l3_s1', type: 'stone', x: 420, y: 458, w: 72, h: 28 },
+        // Middle dark citadel
+        { id: 'l3_i2', type: 'island', x: 560, y: 475, w: 132, h: 190, rune: true, waystone: true, crystal: true, waterfall: true },
+        // Vertical drift and fragile crossing
+        { id: 'l3_d2', type: 'drift', x: 724, y: 430, w: 70, h: 24, axis: 'y', amp: 52, speed: 0.82, phase: 1.2 },
+        { id: 'l3_f1', type: 'fragile', x: 842, y: 414, w: 64, h: 22 },
+        // Final platform and Heart Crystal
+        { id: 'l3_s2', type: 'stone', x: 970, y: 390, w: 58, h: 28 },
+        { id: 'l3_goal', type: 'island', x: 1080, y: 355, w: 160, h: 270, rune: true, isGoal: true, crystal: true, waterfall: true },
       ],
       shards: [
-        { x: 382, y: 326, value: 18 },
-        { x: 832, y: 412, value: 18 },
-        { x: 1042, y: 345, value: 18 },
+        { x: 455, y: 402, value: 20 },
+        { x: 760, y: 350, value: 20 },
+        { x: 1000, y: 338, value: 20 },
       ],
       rifts: [
-        { x: 300, y: 498, r: 44 },
-        { x: 832, y: 342, r: 42 },
+        { x: 385, y: 548, r: 52 },
+        { x: 810, y: 330, r: 46 },
       ],
-      goal: { x: 1170, y: 355 },
+      barriers: [
+        { id: 'l3_ba1', x: 508, y: 306, w: 18, h: 156, axis: 'y', baseX: 508, baseY: 306, amp: 34, speed: 0.65, phase: 0.4 },
+        { id: 'l3_ba2', x: 902, y: 292, w: 18, h: 170, axis: 'y', baseX: 902, baseY: 292, amp: 42, speed: 0.72, phase: 1.8 },
+      ],
+      goal: { x: 1160, y: 355 },
+      destination: { x: 1160, y: 355, label: 'HEART CRYSTAL' },
     },
   ];
 
@@ -291,6 +298,25 @@
       runeGlow: '#8fffdf',
       waterfall: 'rgba(155, 255, 230, 0.55)',
       starsAlpha: 0.45,
+    },
+    darkKingdom: {
+      skyTop: '#050616',
+      skyMid: '#17152f',
+      skyBot: '#49305f',
+      cloudLight: 'rgba(130, 116, 172, 0.42)',
+      cloudShade: 'rgba(22, 18, 48, 0.72)',
+      farIsland: 'rgba(34, 25, 60, 0.72)',
+      midIsland: 'rgba(56, 38, 82, 0.82)',
+      grassTop: '#8c67bd',
+      grassSide: '#4d356f',
+      stoneTop: '#69617f',
+      stoneMid: '#41394f',
+      stoneDeep: '#201c2d',
+      accent: '#b887ff',
+      accentWarm: '#ff86ca',
+      runeGlow: '#d2a7ff',
+      waterfall: 'rgba(201, 169, 255, 0.46)',
+      starsAlpha: 1,
     },
     aurora: {
       skyTop: '#0b0e2e',
@@ -486,6 +512,7 @@
   let shards = [];
   let rifts = [];
   let movingObstacles = [];
+  let magicalBarriers = [];
   let particles = [];
   let magicRings = [];
   let clouds = [];
@@ -744,6 +771,13 @@
       dy: 0,
       hitCooldown: 0,
     }));
+    magicalBarriers = (levelDef.barriers || []).map((barrier) => ({
+      ...barrier,
+      baseX: barrier.baseX ?? barrier.x,
+      baseY: barrier.baseY ?? barrier.y,
+      dx: 0,
+      dy: 0,
+    }));
 
     bridges = [];
     particles = [];
@@ -807,7 +841,7 @@
     const playingUI = mode === 'playing';
     hud.classList.toggle('hidden', !playingUI);
     hintBar.classList.toggle('hidden', !playingUI);
-    trainingGuide.classList.toggle('hidden', !playingUI || (levelIndex !== 0 && levelIndex !== 1));
+    trainingGuide.classList.toggle('hidden', !playingUI || levelIndex < 0 || levelIndex > 2);
     const hasCountdown = playingUI && Boolean(levelDef.timeLimit);
     hudCountdown.classList.toggle('hidden', !hasCountdown);
     if (hasCountdown) countdownActive = true;
@@ -830,6 +864,15 @@
           <span><b>3</b> Avoid saws and orbs before the 90-second limit</span>
         </div>
         <div class="training-guide-energy">Limited Aether is 96. Drift platforms cost 0; moving hazards knock you back. Fragile platforms crumble after landing.</div>`;
+    } else if (playingUI && levelIndex === 2) {
+      trainingGuide.innerHTML = `
+        <div class="training-guide-title">DARK KINGDOM FINAL CHALLENGE</div>
+        <div class="training-guide-row">
+          <span><b>1</b> Plan bridges around wide gaps and barriers</span>
+          <span><b>2</b> Use boost pads and drift platforms carefully</span>
+          <span><b>3</b> Reach the Heart Crystal before 120 seconds</span>
+        </div>
+        <div class="training-guide-energy">Limited Aether is 88. Magical barriers block direct routes and bridges cannot cross them.</div>`;
     }
   }
 
@@ -1019,6 +1062,20 @@
       if (distToSegment(r.x, r.y, x1, y1, x2, y2) < r.r + 6) {
         pointer.valid = false;
         pointer.reason = 'Blocked by Rift';
+        return;
+      }
+    }
+    for (const barrier of magicalBarriers) {
+      if (distToSegment(
+        barrier.x + barrier.w / 2,
+        barrier.y + barrier.h / 2,
+        x1,
+        y1,
+        x2,
+        y2
+      ) < barrier.w * 0.75 + 8) {
+        pointer.valid = false;
+        pointer.reason = 'Blocked by Magic Barrier';
         return;
       }
     }
@@ -1251,6 +1308,21 @@
   }
 
   // ----------------------------- Physics & Update ---------------------------
+  function updateMagicalBarriers(dt) {
+    for (const barrier of magicalBarriers) {
+      const oldX = barrier.x;
+      const oldY = barrier.y;
+      const wave = Math.sin(time * barrier.speed + barrier.phase);
+      if (barrier.axis === 'x') {
+        barrier.x = barrier.baseX + wave * barrier.amp;
+      } else {
+        barrier.y = barrier.baseY + wave * barrier.amp;
+      }
+      barrier.dx = barrier.x - oldX;
+      barrier.dy = barrier.y - oldY;
+    }
+  }
+
   function updateMovingObstacles(dt) {
     for (const obstacle of movingObstacles) {
       const oldX = obstacle.x;
@@ -1420,6 +1492,23 @@
       const bounds = getPlatformBounds(p);
       if (!boxesOverlap(getPlayerBounds(), bounds)) continue;
 
+      if (prevX + player.w <= bounds.x + 6) {
+        player.x = bounds.x - player.w;
+        player.vx = 0;
+      } else if (prevX >= bounds.x + bounds.w - 6) {
+        player.x = bounds.x + bounds.w;
+        player.vx = 0;
+      }
+    }
+
+    for (const barrier of magicalBarriers) {
+      const bounds = {
+        x: barrier.x,
+        y: barrier.y,
+        w: barrier.w,
+        h: barrier.h,
+      };
+      if (!boxesOverlap(getPlayerBounds(), bounds)) continue;
       if (prevX + player.w <= bounds.x + 6) {
         player.x = bounds.x - player.w;
         player.vx = 0;
@@ -1949,6 +2038,50 @@
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  function drawMagicalBarrier(barrier) {
+    ctx.save();
+    const centerX = barrier.x + barrier.w / 2;
+    const centerY = barrier.y + barrier.h / 2;
+    const glow = ctx.createRadialGradient(centerX, centerY, 4, centerX, centerY, barrier.h * 0.42);
+    glow.addColorStop(0, 'rgba(216, 158, 255, 0.72)');
+    glow.addColorStop(0.55, 'rgba(133, 72, 220, 0.48)');
+    glow.addColorStop(1, 'rgba(133, 72, 220, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(barrier.x - 18, barrier.y - 8, barrier.w + 36, barrier.h + 16);
+
+    ctx.strokeStyle = '#dcafff';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = '#a65cff';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(centerX, barrier.y);
+    ctx.bezierCurveTo(
+      centerX - 12,
+      barrier.y + barrier.h * 0.24,
+      centerX + 12,
+      barrier.y + barrier.h * 0.76,
+      centerX,
+      barrier.y + barrier.h
+    );
+    ctx.stroke();
+
+    ctx.setLineDash([7, 8]);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(255, 220, 255, 0.72)';
+    ctx.beginPath();
+    ctx.moveTo(centerX - 7, barrier.y);
+    ctx.bezierCurveTo(
+      centerX + 10,
+      barrier.y + barrier.h * 0.28,
+      centerX - 10,
+      barrier.y + barrier.h * 0.72,
+      centerX - 7,
+      barrier.y + barrier.h
+    );
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawMovingObstacle(obstacle) {
@@ -3280,6 +3413,7 @@
 
     for (const p of platforms) drawPlatform(p);
     for (const obstacle of movingObstacles) drawMovingObstacle(obstacle);
+    for (const barrier of magicalBarriers) drawMagicalBarrier(barrier);
     drawGoalBeacon();
     drawRifts();
     drawShards();
@@ -3420,6 +3554,7 @@
 
     updatePlatforms(dt);
     updateMovingObstacles(dt);
+    updateMagicalBarriers(dt);
     if (mode === 'playing') {
       updatePlayer(dt);
     }
