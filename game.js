@@ -27,6 +27,59 @@
   const COYOTE_TIME = 0.13;
   const JUMP_BUFFER = 0.13;
 
+  // ----------------------------- Characters ---------------------------------
+  const CHARACTERS = {
+    witch: {
+      id: 'witch',
+      name: 'Lyra',
+      role: 'WITCH',
+      title: 'Moonbloom Witch',
+      catalyst: 'Starlit Broom-Wand',
+      accent: '#e2aaff',
+      accentGlow: 'rgba(226, 130, 255, 0.85)',
+      trail: 'rgba(218, 128, 255, 0.34)',
+      sparkle: '#e8a8ff',
+      beam: 'rgba(232, 160, 255, 0.34)',
+      dot: '#d98cff',
+    },
+    wizard: {
+      id: 'wizard',
+      name: 'Aldric',
+      role: 'WIZARD',
+      title: 'Starweave Wizard',
+      catalyst: 'Arcane Oak Staff',
+      accent: '#7ce8ff',
+      accentGlow: 'rgba(91, 220, 255, 0.85)',
+      trail: 'rgba(91, 215, 255, 0.32)',
+      sparkle: '#ffd479',
+      beam: 'rgba(130, 240, 255, 0.34)',
+      dot: '#5cd8ff',
+    },
+  };
+
+  function loadSelectedChar() {
+    try {
+      const saved = localStorage.getItem('magicBridgeChar_v1');
+      if (saved === 'witch' || saved === 'wizard') return saved;
+    } catch {}
+    return 'witch';
+  }
+
+  function saveSelectedChar(id) {
+    try {
+      localStorage.setItem('magicBridgeChar_v1', id);
+    } catch {}
+  }
+
+  function formatHeroText(text) {
+    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+    return text
+      .replaceAll('Lyra', hero.name)
+      .replaceAll('Lumen Staff', hero.catalyst)
+      .replaceAll('her master’s', hero.id === 'witch' ? 'her master’s' : 'his master’s')
+      .replaceAll('Between her', hero.id === 'witch' ? 'Between her' : 'Between him');
+  }
+
   // ----------------------------- Level Data ---------------------------------
   const LEVELS = [
     {
@@ -370,6 +423,9 @@
 
   const hudLevelNum = document.getElementById('hudLevelNum');
   const hudLevelName = document.getElementById('hudLevelName');
+  const hudHeroDot = document.getElementById('hudHeroDot');
+  const hudHeroRole = document.getElementById('hudHeroRole');
+  const hudHeroName = document.getElementById('hudHeroName');
   const hudEnergyNow = document.getElementById('hudEnergyNow');
   const hudEnergyMax = document.getElementById('hudEnergyMax');
   const hudEnergyBar = document.getElementById('hudEnergyBar');
@@ -396,6 +452,8 @@
 
   // ----------------------------- Game State ---------------------------------
   let mode = 'title'; // 'title' | 'story' | 'playing' | 'complete' | 'victory'
+  let selectedChar = loadSelectedChar();
+  let hoveredChar = null;
   let levelIndex = 0;
   let levelDef = LEVELS[0];
   let biome = BIOMES.dawn;
@@ -654,7 +712,7 @@
   function openStoryModal() {
     document.getElementById('storyAct').textContent = levelDef.actLabel;
     document.getElementById('storyTitle').textContent = levelDef.name;
-    document.getElementById('storyText').textContent = levelDef.story;
+    document.getElementById('storyText').textContent = formatHeroText(levelDef.story);
     const mechBox = document.getElementById('storyMechanics');
     mechBox.innerHTML = levelDef.mechanics
       .map((m) => `<span class="mech-chip ${m.kind}">${m.label}</span>`)
@@ -664,6 +722,13 @@
 
   // ----------------------------- HUD Update ---------------------------------
   function updateHUD() {
+    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+    hudHeroDot.style.background = hero.dot;
+    hudHeroDot.style.boxShadow = `0 0 12px ${hero.accentGlow}`;
+    hudHeroRole.textContent = hero.role;
+    hudHeroRole.style.color = hero.accent;
+    hudHeroName.textContent = hero.name;
+
     hudLevelNum.textContent = `LEVEL ${levelIndex + 1}`;
     hudLevelName.textContent = levelDef.name;
 
@@ -834,6 +899,8 @@
     bridges.push(b);
     energy -= b.cost;
     sfx.playWeaveBridge();
+    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+    spawnBridgeSparkles(b, hero.sparkle);
     spawnBridgeSparkles(b, biome.accent);
     screenShake = Math.max(screenShake, 3.5);
     updateHUD();
@@ -974,11 +1041,12 @@
       player.coyoteTimer = 0;
       player.jumpBufferTimer = 0;
       sfx.playJump();
-      spawnParticles(player.x + player.w / 2, player.y + player.h, 7, biome.accent, {
-        speed: 80,
-        life: 0.38,
-        gravity: 40,
-        size: 3,
+      const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+      spawnParticles(player.x + player.w / 2, player.y + player.h, 8, hero.sparkle, {
+        speed: 85,
+        life: 0.42,
+        gravity: 35,
+        size: 3.2,
       });
     }
 
@@ -1188,6 +1256,10 @@
       const totalSt = progress.stars.reduce((a, b) => a + b, 0);
 
       document.getElementById('victoryStars').textContent = starStr(earned);
+      document.getElementById('victoryStory').textContent =
+        `With one final span of radiant Aether, ${CHARACTERS[selectedChar].name} the ${CHARACTERS[selectedChar].title} ` +
+        `reaches the summit of the Celestial Spire. The Heart Crystal blazes back to life, mending the ` +
+        `Great Causeway across all seven Sanctums as golden dawn sweeps away the Sundering Eclipse forever.`;
       document.getElementById('victoryEnergy').textContent = totalE;
       document.getElementById('victoryShards').textContent = `${totalSh}/${maxSh}`;
       document.getElementById('victoryTotalStars').textContent = `${totalSt}/9`;
@@ -1952,15 +2024,448 @@
     ctx.restore();
   }
 
+  // Unique animated sprite renderer shared by gameplay AND selection screen
+  function drawHeroSprite(c, charId, opts) {
+    const t = opts.time ?? time;
+    const vx = opts.vx ?? 0;
+    const vy = opts.vy ?? 0;
+    const grounded = opts.grounded ?? true;
+    const animTime = opts.animTime ?? 0;
+    const casting = opts.casting ?? false;
+    const running = grounded && Math.abs(vx) > 20;
+    const stride = running ? Math.sin(animTime) * 5.2 : 0;
+    const speedRatio = clamp(Math.abs(vx) / MOVE_SPEED, 0, 1);
+
+    c.save();
+
+    if (charId === 'witch') {
+      // ---- WITCH (Lyra — Moonbloom Witch) ----
+      const hover = !grounded ? -1.5 : running ? Math.sin(animTime * 2) * 1.6 : Math.sin(t * 3.4) * 2.2;
+      const airTilt = !grounded ? clamp(vy * 0.0004, -0.18, 0.2) : speedRatio * 0.06;
+      c.translate(0, hover);
+      c.rotate(airTilt);
+
+      // Boots
+      c.strokeStyle = '#29153f';
+      c.lineWidth = 4.6;
+      c.lineCap = 'round';
+      if (!grounded) {
+        c.beginPath();
+        c.moveTo(-4, 30);
+        c.lineTo(-7, 39);
+        c.moveTo(4, 30);
+        c.lineTo(9, 37);
+        c.stroke();
+      } else {
+        c.beginPath();
+        c.moveTo(-4, 30);
+        c.lineTo(-4 - stride, 42);
+        c.moveTo(4, 30);
+        c.lineTo(4 + stride, 42);
+        c.stroke();
+      }
+      // Subtle boot buckles
+      c.fillStyle = '#ff9cd4';
+      c.beginPath();
+      c.arc(grounded ? 4 + stride : 9, grounded ? 41 : 36, 1.8, 0, Math.PI * 2);
+      c.fill();
+
+      // Billowing violet-plum witch skirt & robe
+      const skirtFlare = (!grounded ? 6 : running ? 4 : 1.5) + Math.sin(t * 4.5) * 1.2;
+      const robeGrad = c.createLinearGradient(0, 12, 0, 36);
+      robeGrad.addColorStop(0, '#9a4ede');
+      robeGrad.addColorStop(0.55, '#622a9e');
+      robeGrad.addColorStop(1, '#2c124e');
+      c.fillStyle = robeGrad;
+      c.beginPath();
+      c.moveTo(-8, 13);
+      c.lineTo(8, 13);
+      c.quadraticCurveTo(11, 24, 13 + skirtFlare * 0.6, 35);
+      c.quadraticCurveTo(0, 38, -14 - skirtFlare, 35);
+      c.quadraticCurveTo(-11, 24, -8, 13);
+      c.closePath();
+      c.fill();
+
+      // Rose-gold hem trim
+      c.strokeStyle = '#ff9cd4';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(-13 - skirtFlare, 34);
+      c.quadraticCurveTo(0, 37.5, 12 + skirtFlare * 0.6, 34);
+      c.stroke();
+
+      // Sash belt & golden star clasp
+      c.fillStyle = '#ffd479';
+      c.fillRect(-7, 21, 14, 2.8);
+      c.beginPath();
+      c.arc(2, 22.4, 2.4, 0, Math.PI * 2);
+      c.fill();
+
+      // Flowing auburn-violet hair peeking beneath hat
+      const hairLag = (running ? 4 : 1.5) + Math.sin(t * 4) * 1.4;
+      c.fillStyle = '#5a235e';
+      c.beginPath();
+      c.moveTo(-4, 7);
+      c.quadraticCurveTo(-14 - hairLag, 14, -12 - hairLag * 1.2, 24);
+      c.quadraticCurveTo(-6, 20, -2, 14);
+      c.closePath();
+      c.fill();
+
+      // Face
+      c.fillStyle = '#ffe5cf';
+      c.beginPath();
+      c.arc(1.5, 10, 7.6, 0, Math.PI * 2);
+      c.fill();
+
+      // Expressive rosy cheek & bright eye
+      c.fillStyle = 'rgba(255, 135, 180, 0.45)';
+      c.beginPath();
+      c.arc(3.5, 12.2, 2.1, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#241042';
+      c.beginPath();
+      c.arc(4.8, 9.4, 1.8, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(5.4, 8.8, 0.65, 0, Math.PI * 2);
+      c.fill();
+
+      // Classic Wide-Brimmed Pointed Witch Hat with curved trailing tip
+      const hatLag = (running ? 4.5 : 0) + Math.sin(t * 3.8) * 1.8;
+      // Hat brim
+      c.fillStyle = '#2f1452';
+      c.strokeStyle = '#d98cff';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.ellipse(0, 5.2, 15.5, 3.8, -0.08, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Hat cone curving gracefully back
+      c.fillStyle = '#4c1e80';
+      c.beginPath();
+      c.moveTo(-9, 4.8);
+      c.quadraticCurveTo(-6, -12, -14 - hatLag, -17);
+      c.quadraticCurveTo(-2, -11, 8.5, 4.2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Hat ribbon band + golden crescent emblem
+      c.fillStyle = '#ff8ed0';
+      c.fillRect(-7.5, 1.5, 15, 2.8);
+      c.fillStyle = '#ffd479';
+      c.beginPath();
+      c.arc(3.5, -2.5, 3.2, 0.3, Math.PI * 1.7);
+      c.fill();
+      c.fillStyle = '#4c1e80';
+      c.beginPath();
+      c.arc(4.6, -2.8, 2.6, 0, Math.PI * 2);
+      c.fill();
+
+      // Starlit Broom-Wand
+      c.save();
+      c.translate(9, 21);
+      c.rotate(casting ? -0.68 + Math.sin(t * 14) * 0.08 : 0.16 + Math.sin(t * 3.4) * 0.06);
+      c.strokeStyle = '#7e4e34';
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(-1, 16);
+      c.lineTo(1, -17);
+      c.stroke();
+
+      // Enchanted broom-tassel tail near bottom
+      c.fillStyle = '#ffd479';
+      c.beginPath();
+      c.moveTo(-1, 14);
+      c.lineTo(-5, 22);
+      c.lineTo(3, 21.5);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#ff9cd4';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-3, 14);
+      c.lineTo(1, 14);
+      c.stroke();
+
+      // Pulsing rose-violet crystal orb tip
+      const orbR = casting ? 21 : 12;
+      const tipGlow = c.createRadialGradient(1, -19, 1, 1, -19, orbR);
+      tipGlow.addColorStop(0, '#ffffff');
+      tipGlow.addColorStop(0.38, '#f0a6ff');
+      tipGlow.addColorStop(1, 'rgba(218, 128, 255, 0)');
+      c.fillStyle = tipGlow;
+      c.beginPath();
+      c.arc(1, -19, orbR, 0, Math.PI * 2);
+      c.fill();
+
+      // Casting spinning rune ring
+      if (casting) {
+        c.strokeStyle = 'rgba(255, 195, 240, 0.9)';
+        c.lineWidth = 1.6;
+        c.setLineDash([4, 4]);
+        c.beginPath();
+        c.arc(1, -19, 11 + Math.sin(t * 10) * 2, t * 5, t * 5 + Math.PI * 2);
+        c.stroke();
+        c.setLineDash([]);
+      }
+
+      c.fillStyle = '#fff0ff';
+      c.beginPath();
+      c.arc(1, -19, 4.1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Subtle orbiting magic star motes around witch
+      for (let i = 0; i < 2; i++) {
+        const ang = t * 2.6 + i * Math.PI;
+        const sx = Math.cos(ang) * 18;
+        const sy = 10 + Math.sin(ang * 1.3) * 12;
+        c.fillStyle = i === 0 ? '#ffd479' : '#f2a8ff';
+        c.beginPath();
+        c.arc(sx, sy, 1.9, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else {
+      // ---- WIZARD (Aldric — Starweave Wizard) ----
+      const breath = !grounded ? -1 : running ? Math.sin(animTime * 2) * 1.4 : Math.sin(t * 2.2) * 1.3;
+      const airTilt = !grounded ? clamp(vy * 0.00035, -0.14, 0.16) : speedRatio * 0.05;
+      c.translate(0, breath);
+      c.rotate(airTilt);
+
+      // Sturdy leather boots
+      c.strokeStyle = '#2c2235';
+      c.lineWidth = 5;
+      c.lineCap = 'round';
+      if (!grounded) {
+        c.beginPath();
+        c.moveTo(-5, 31);
+        c.lineTo(-8, 40);
+        c.moveTo(4, 31);
+        c.lineTo(8, 38);
+        c.stroke();
+      } else {
+        c.beginPath();
+        c.moveTo(-4.5, 31);
+        c.lineTo(-4.5 - stride, 42);
+        c.moveTo(4.5, 31);
+        c.lineTo(4.5 + stride, 42);
+        c.stroke();
+      }
+
+      // Flowing royal sapphire wizard mantle & cloak
+      const capeFlare = (!grounded ? 7 : running ? 5.5 : 1.5) + Math.sin(t * 3.1) * 1.1;
+      const capeGrad = c.createLinearGradient(0, 12, 0, 36);
+      capeGrad.addColorStop(0, '#3688de');
+      capeGrad.addColorStop(0.6, '#1c4d9c');
+      capeGrad.addColorStop(1, '#0f234f');
+      c.fillStyle = capeGrad;
+      c.beginPath();
+      c.moveTo(-10, 13);
+      c.lineTo(10, 13);
+      c.lineTo(12 + capeFlare * 0.35, 35);
+      c.lineTo(-14 - capeFlare, 35);
+      c.closePath();
+      c.fill();
+
+      // Golden border trim & embroidered stars
+      c.strokeStyle = '#ffd479';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-13 - capeFlare, 34);
+      c.lineTo(11 + capeFlare * 0.35, 34);
+      c.moveTo(-9, 14);
+      c.quadraticCurveTo(0, 20, 9, 14);
+      c.stroke();
+
+      c.fillStyle = '#ffd479';
+      c.beginPath();
+      c.arc(-3, 27, 1.6, 0, Math.PI * 2);
+      c.arc(5, 30, 1.4, 0, Math.PI * 2);
+      c.fill();
+
+      // Shoulder clasp
+      c.fillStyle = '#ffe596';
+      c.beginPath();
+      c.arc(6, 15, 2.6, 0, Math.PI * 2);
+      c.fill();
+
+      // Face
+      c.fillStyle = '#f8d8be';
+      c.beginPath();
+      c.arc(1.5, 9.5, 7.6, 0, Math.PI * 2);
+      c.fill();
+
+      // Flowing silver-white wizard beard
+      const beardLag = (running ? 3.5 : 0) + Math.sin(t * 2.8) * 1.1;
+      c.fillStyle = '#eef4ff';
+      c.beginPath();
+      c.moveTo(-3.5, 11.5);
+      c.lineTo(8.5, 11.5);
+      c.quadraticCurveTo(6.5, 23, 1.5 - beardLag * 0.5, 28);
+      c.quadraticCurveTo(-4 - beardLag * 0.3, 22, -3.5, 11.5);
+      c.closePath();
+      c.fill();
+
+      // Determined eye + bushy white brow
+      c.fillStyle = '#122142';
+      c.beginPath();
+      c.arc(4.8, 9.2, 1.7, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#ffffff';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(2.4, 6.8);
+      c.lineTo(7.2, 7.2);
+      c.stroke();
+
+      // Tall Starry Peaked Wizard Hat
+      const hatGrad = c.createLinearGradient(0, -19, 0, 5);
+      hatGrad.addColorStop(0, '#12316b');
+      hatGrad.addColorStop(1, '#2f7fd4');
+      c.fillStyle = hatGrad;
+      c.strokeStyle = '#ffd479';
+      c.lineWidth = 1.5;
+      // Brim
+      c.beginPath();
+      c.ellipse(0.5, 4.8, 13.5, 3.2, -0.05, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      // Tall peak
+      c.beginPath();
+      c.moveTo(-8.5, 4.5);
+      c.lineTo(-2.5, -19.5);
+      c.lineTo(8.5, 4.2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      // Golden stars on hat
+      c.fillStyle = '#ffd479';
+      c.beginPath();
+      c.arc(-1, -4, 1.9, 0, Math.PI * 2);
+      c.arc(2.5, -10.5, 1.4, 0, Math.PI * 2);
+      c.fill();
+
+      // Arcane Oak Staff
+      c.save();
+      c.translate(10.5, 22);
+      c.rotate(casting ? -0.46 : 0.1 + Math.sin(t * 2.2) * 0.03);
+      c.strokeStyle = '#c99b62';
+      c.lineWidth = 3.5;
+      c.beginPath();
+      c.moveTo(0, 18);
+      c.lineTo(0, -18);
+      c.stroke();
+
+      // Golden cradle prongs
+      c.strokeStyle = '#ffd479';
+      c.lineWidth = 2.1;
+      c.beginPath();
+      c.arc(0, -21, 6.2, Math.PI * 0.15, Math.PI * 0.85, true);
+      c.stroke();
+
+      // Radiant cyan-gold crystal sphere
+      const orbR = casting ? 22 : 13;
+      const tipGlow = c.createRadialGradient(0, -22, 1, 0, -22, orbR);
+      tipGlow.addColorStop(0, '#ffffff');
+      tipGlow.addColorStop(0.4, '#6cf4ff');
+      tipGlow.addColorStop(0.75, 'rgba(255, 212, 121, 0.35)');
+      tipGlow.addColorStop(1, 'rgba(91, 233, 255, 0)');
+      c.fillStyle = tipGlow;
+      c.beginPath();
+      c.arc(0, -22, orbR, 0, Math.PI * 2);
+      c.fill();
+
+      if (casting) {
+        c.strokeStyle = 'rgba(255, 218, 128, 0.92)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(0, -22, 12 + Math.cos(t * 8) * 1.5, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      c.fillStyle = '#c4fcff';
+      c.beginPath();
+      c.arc(0, -22, 4.3, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      // Subtle orbiting golden rune motes around wizard
+      for (let i = 0; i < 2; i++) {
+        const ang = -t * 1.9 + i * Math.PI;
+        const sx = Math.cos(ang) * 17;
+        const sy = 14 + Math.sin(ang) * 9;
+        c.fillStyle = i === 0 ? '#7df4ff' : '#ffd479';
+        c.beginPath();
+        c.arc(sx, sy, 1.8, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    c.restore();
+  }
+
+  function renderCharacterPreviews() {
+    if (mode !== 'title') return;
+    for (const id of ['witch', 'wizard']) {
+      const cv = document.getElementById(`preview-${id}`);
+      if (!cv) continue;
+      const pctx = cv.getContext('2d');
+      const w = cv.width;
+      const h = cv.height;
+      pctx.clearRect(0, 0, w, h);
+
+      const isActive = selectedChar === id || hoveredChar === id;
+      const hero = CHARACTERS[id];
+
+      // Soft pedestal halo behind hero
+      const glow = pctx.createRadialGradient(w / 2, h * 0.54, 8, w / 2, h * 0.54, 58);
+      glow.addColorStop(0, isActive ? hero.accentGlow : 'rgba(130, 175, 255, 0.22)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      pctx.fillStyle = glow;
+      pctx.beginPath();
+      pctx.arc(w / 2, h * 0.54, 58, 0, Math.PI * 2);
+      pctx.fill();
+
+      // Floating rune circle beneath feet
+      pctx.save();
+      pctx.strokeStyle = isActive ? hero.accent : 'rgba(200, 225, 255, 0.25)';
+      pctx.lineWidth = 1.6;
+      pctx.beginPath();
+      pctx.ellipse(w / 2, h - 18, 32, 8, 0, 0, Math.PI * 2);
+      pctx.stroke();
+      pctx.restore();
+
+      // Animate preview gently: idle/run/cast cycles showcase unique animations!
+      const cycle = (time + (id === 'wizard' ? 2.2 : 0)) % 6;
+      const demoRun = cycle > 2.8 && cycle < 4.5;
+      const demoCast = isActive && (cycle >= 4.5 || hoveredChar === id);
+
+      pctx.save();
+      pctx.translate(w / 2 - 2, h * 0.24);
+      pctx.scale(2.0, 2.0);
+      drawHeroSprite(pctx, id, {
+        time,
+        vx: demoRun ? MOVE_SPEED * 0.85 : 0,
+        vy: 0,
+        grounded: true,
+        animTime: time * 9,
+        casting: demoCast,
+      });
+      pctx.restore();
+    }
+  }
+
   function drawPlayer() {
+    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
     const cx = player.x + player.w / 2;
-    const cy = player.y + player.h / 2;
-    const bob = player.grounded && Math.abs(player.vx) > 20 ? Math.sin(player.animTime) * 2.5 : Math.sin(time * 3) * 1.2;
 
     ctx.save();
-    // Flowing cloak trail
+    // Flowing character-colored cloak trail
     if (cloakTrail.length > 1) {
-      ctx.strokeStyle = 'rgba(91, 233, 255, 0.28)';
+      ctx.strokeStyle = hero.trail;
       ctx.lineWidth = 10;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -1985,98 +2490,24 @@
       ctx.globalAlpha = 0.55;
     }
 
-    ctx.translate(cx, player.y + bob);
+    ctx.translate(cx, player.y);
     ctx.scale(player.facing, 1);
 
-    // Legs / boots
-    const stride = player.grounded && Math.abs(player.vx) > 20 ? Math.sin(player.animTime) * 5 : 0;
-    ctx.strokeStyle = '#1b2640';
-    ctx.lineWidth = 5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-4, 31);
-    ctx.lineTo(-4 - stride, 42);
-    ctx.moveTo(4, 31);
-    ctx.lineTo(4 + stride, 42);
-    ctx.stroke();
-
-    // Flowing teal-indigo apprentice cloak
-    const cloakGrad = ctx.createLinearGradient(0, 12, 0, 36);
-    cloakGrad.addColorStop(0, '#3a88a8');
-    cloakGrad.addColorStop(1, '#1d3260');
-    ctx.fillStyle = cloakGrad;
-    ctx.beginPath();
-    ctx.moveTo(-10, 14);
-    ctx.lineTo(10, 14);
-    ctx.lineTo(13, 35);
-    ctx.lineTo(-14 - (player.grounded ? Math.abs(player.vx) * 0.02 : 4), 35);
-    ctx.closePath();
-    ctx.fill();
-
-    // Golden mantle trim
-    ctx.strokeStyle = '#ffd479';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(-9, 15);
-    ctx.quadraticCurveTo(0, 20, 9, 15);
-    ctx.stroke();
-
-    // Face
-    ctx.fillStyle = '#ffe5cc';
-    ctx.beginPath();
-    ctx.arc(1, 9, 8.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Bright eye
-    ctx.fillStyle = '#13213d';
-    ctx.beginPath();
-    ctx.arc(4.2, 8.8, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Apprentice Hood
-    ctx.fillStyle = '#f2f7ff';
-    ctx.strokeStyle = '#73e8ff';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(-1, 6, 9.2, Math.PI * 0.9, Math.PI * 2.02);
-    ctx.lineTo(-12, 11);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Lumen Staff
-    ctx.save();
-    ctx.translate(10, 22);
-    ctx.rotate(pointer.dragging ? -0.35 : 0.22);
-    ctx.strokeStyle = '#d8b47c';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(0, 16);
-    ctx.lineTo(0, -18);
-    ctx.stroke();
-
-    // Glowing orb tip
-    const tipGlow = ctx.createRadialGradient(0, -21, 1, 0, -21, pointer.dragging ? 20 : 12);
-    tipGlow.addColorStop(0, '#ffffff');
-    tipGlow.addColorStop(0.4, '#6cf4ff');
-    tipGlow.addColorStop(1, 'rgba(91, 233, 255, 0)');
-    ctx.fillStyle = tipGlow;
-    ctx.beginPath();
-    ctx.arc(0, -21, pointer.dragging ? 20 : 12, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#b8fbff';
-    ctx.beginPath();
-    ctx.arc(0, -21, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
+    drawHeroSprite(ctx, selectedChar, {
+      time,
+      vx: player.vx,
+      vy: player.vy,
+      grounded: player.grounded,
+      animTime: player.animTime,
+      casting: pointer.dragging && mode === 'playing',
+    });
 
     ctx.restore();
 
-    // Subtle wand-to-cursor channeling beam while drawing
+    // Subtle wand/staff channeling beam while weaving bridges
     if (pointer.dragging && mode === 'playing') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(130, 244, 255, 0.28)';
+      ctx.strokeStyle = hero.beam;
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
@@ -2195,6 +2626,7 @@
     updateCamera(dt);
     updateAmbient(dt);
     render();
+    renderCharacterPreviews();
 
     requestAnimationFrame(loop);
   }
@@ -2206,6 +2638,16 @@
     const code = e.code;
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'Space', 'Tab'].includes(code)) {
       e.preventDefault();
+    }
+
+    if (mode === 'title') {
+      if (code === 'ArrowLeft' || code === 'KeyA') selectCharacter('witch');
+      if (code === 'ArrowRight' || code === 'KeyD') selectCharacter('wizard');
+      if (code === 'Enter') {
+        sfx.unlock();
+        loadLevel(0, true);
+      }
+      return;
     }
 
     if (mode === 'story' && (code === 'Space' || code === 'Enter')) {
@@ -2303,6 +2745,40 @@
     btnMute.classList.toggle('active', sfx.muted);
   }
 
+  function selectCharacter(charId, playSound = true) {
+    if (charId !== 'witch' && charId !== 'wizard') return;
+    selectedChar = charId;
+    saveSelectedChar(charId);
+    document.querySelectorAll('.char-card').forEach((card) => {
+      const isSelected = card.dataset.char === selectedChar;
+      card.classList.toggle('selected', isSelected);
+      card.setAttribute('aria-pressed', String(isSelected));
+      const badge = card.querySelector('.char-check');
+      if (badge) badge.textContent = isSelected ? '✓ SELECTED' : 'SELECT';
+    });
+    updateHUD();
+    if (playSound) {
+      sfx.unlock();
+      if (charId === 'witch') {
+        sfx.tone(659.25, 0.22, 'sine', 0.06, 0);
+        sfx.tone(880, 0.28, 'triangle', 0.05, 0.06);
+      } else {
+        sfx.tone(440, 0.22, 'triangle', 0.06, 0);
+        sfx.tone(659.25, 0.3, 'sine', 0.055, 0.06);
+      }
+    }
+  }
+
+  document.querySelectorAll('.char-card').forEach((card) => {
+    card.addEventListener('click', () => selectCharacter(card.dataset.char, true));
+    card.addEventListener('pointerenter', () => {
+      hoveredChar = card.dataset.char;
+    });
+    card.addEventListener('pointerleave', () => {
+      hoveredChar = null;
+    });
+  });
+
   btnPlay.addEventListener('click', () => {
     sfx.unlock();
     loadLevel(0, true);
@@ -2344,6 +2820,7 @@
 
   // ----------------------------- Init ---------------------------------------
   resizeCanvas();
+  selectCharacter(selectedChar, false);
   refreshTitleStars();
   loadLevel(0, false);
   setMode('title');
