@@ -216,7 +216,7 @@
       story:
         'Beyond the shifting mist lies the Enchanted Dark Kingdom, a forbidden realm of black ' +
         'floating citadels and violet magical barriers. Read the wide gaps, route around every ' +
-        'barrier, conserve only 68 Aether, time rotating and disappearing platforms, avoid magical traps, and reach the final Heart Crystal.',
+        'barrier, conserve only 68 Aether, time rotating and disappearing platforms, break the Guardian seals with magical bridges, and enter the Final Portal.',
       completionStory:
         'The dark kingdom awakens beneath the Heart Crystal! Its wards fall silent, revealing ' +
         'the restored Great Causeway and the end of the journey.',
@@ -225,6 +225,7 @@
         { label: '◇ Magical Barriers Block Routes', kind: 'warn' },
         { label: '◌ Platforms Disappear and Reappear', kind: 'warn' },
         { label: '↻ Rotating Platforms and Moving Traps', kind: 'warn' },
+        { label: '♛ Defeat the Guardian and Open the Portal', kind: 'warn' },
         { label: '◷ 120 Second Final Challenge', kind: 'warn' },
       ],
       spawn: { x: 88, y: 504 },
@@ -257,6 +258,7 @@
         { x: 385, y: 548, r: 52 },
         { x: 810, y: 330, r: 46 },
       ],
+      guardian: { x: 1160, y: 355, radius: 58, health: 3 },
       barriers: [
         { id: 'l3_ba1', x: 508, y: 306, w: 18, h: 156, axis: 'y', baseX: 508, baseY: 306, amp: 34, speed: 0.65, phase: 0.4 },
         { id: 'l3_ba2', x: 902, y: 292, w: 18, h: 170, axis: 'y', baseX: 902, baseY: 292, amp: 42, speed: 0.72, phase: 1.8 },
@@ -542,6 +544,10 @@
   let countdownRemaining = 0;
   let countdownActive = false;
   let countdownLastSecond = -1;
+  let guardianHealth = 0;
+  let guardianActive = false;
+  let portalUnlocked = false;
+  let guardianHitCooldown = 0;
 
   let player = {
     x: 100,
@@ -804,6 +810,9 @@
     countdownRemaining = levelDef.timeLimit || 0;
     countdownActive = false;
     countdownLastSecond = -1;
+    guardianHealth = levelDef.guardian ? levelDef.guardian.health : 0;
+    guardianActive = Boolean(levelDef.guardian);
+    portalUnlocked = !Boolean(levelDef.guardian);
 
     player.x = levelDef.spawn.x;
     player.y = levelDef.spawn.y;
@@ -820,6 +829,7 @@
     player.autoCastTimer = 0;
     player.scaleX = 1;
     player.scaleY = 1;
+    guardianHitCooldown = 0;
 
     checkpoint = { x: levelDef.spawn.x, y: levelDef.spawn.y };
     pointer.dragging = false;
@@ -881,11 +891,11 @@
       trainingGuide.innerHTML = `
         <div class="training-guide-title">DARK KINGDOM FINAL CHALLENGE</div>
         <div class="training-guide-row">
-          <span><b>1</b> Plan around wide gaps and rotating platforms</span>
-          <span><b>2</b> Wait for phase platforms and avoid moving traps</span>
-          <span><b>3</b> Reach the Heart Crystal before the timer expires</span>
+          <span><b>1</b> Create at least 3 bridges, keeping 8 Aether</span>
+          <span><b>2</b> Approach the Guardian to break all 3 seals</span>
+          <span><b>3</b> Enter the unlocked Final Portal</span>
         </div>
-        <div class="training-guide-energy">Limited Aether is 68. Traps knock you back; phase platforms return after 2 seconds and rotating relays change position.</div>`;
+        <div class="training-guide-energy">Final countdown: 120 seconds. The Guardian requires 3 bridges and 8 remaining Aether. Then the portal opens.</div>`;
     }
   }
 
@@ -1487,6 +1497,7 @@
     if (player.boostCooldown > 0) player.boostCooldown -= dt;
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
     if (player.autoCastTimer > 0) player.autoCastTimer -= dt;
+    if (guardianHitCooldown > 0) guardianHitCooldown -= dt;
 
     const wasGrounded = player.grounded;
     const prevVy = player.vy;
@@ -1813,6 +1824,48 @@
       }
     }
 
+    // 5. Final Guardian bridge-puzzle encounter
+    if (guardianActive && levelDef.guardian && guardianHitCooldown <= 0) {
+      const guardian = levelDef.guardian;
+      if (dist(px, py, guardian.x, guardian.y - 40) < guardian.radius) {
+        const bridgeCount = bridges.length;
+        if (bridgeCount >= 3 && energy >= 8) {
+          guardianHitCooldown = 1.2;
+          guardianHealth -= 1;
+          player.invulnTimer = 0.8;
+          player.vx = -player.facing * 220;
+          player.vy = -280;
+          screenShake = Math.max(screenShake, 12);
+          sfx.playVictory();
+          spawnParticles(guardian.x, guardian.y - 72, 28, '#d8a3ff', {
+            speed: 210,
+            life: 0.9,
+            gravity: 20,
+            size: 5,
+          });
+          showToast(
+            guardianHealth > 0
+              ? `Guardian seal broken! ${guardianHealth} seal${guardianHealth === 1 ? '' : 's'} remain`
+              : 'Guardian defeated — the Final Portal is open!',
+            2.4
+          );
+          if (guardianHealth <= 0) {
+            guardianActive = false;
+            portalUnlocked = true;
+          }
+        } else {
+          guardianHitCooldown = 1.0;
+          showToast(bridgeCount < 3
+            ? 'Guardian Seal: place at least 3 magical bridges'
+            : 'Guardian Seal: keep at least 8 Aether remaining',
+          1.8);
+          player.vx = -player.facing * 180;
+          player.vy = -220;
+          player.invulnTimer = 0.7;
+        }
+      }
+    }
+
     // 5. Cloak trail
     cloakTrail.unshift({ x: player.x + player.w / 2 - player.facing * 4, y: player.y + 18 });
     if (cloakTrail.length > 10) cloakTrail.pop();
@@ -1820,7 +1873,14 @@
     // 6. Destination / Goal Beacon Check
     const destination = levelDef.destination || levelDef.goal;
     if (mode === 'playing' && dist(px, py, destination.x, destination.y - 34) < 52) {
-      handleLevelComplete();
+      if (portalUnlocked) {
+        handleLevelComplete();
+      } else if (levelDef.guardian) {
+        showToast('The Final Portal is sealed — break all Guardian seals', 1.4);
+        player.vx = -player.facing * 180;
+        player.vy = -220;
+        player.invulnTimer = 0.6;
+      }
     }
 
     // 7. Fall into Cloud Sea -> gentle respawn keeping bridges!
@@ -2620,9 +2680,64 @@
     ctx.fill();
     ctx.stroke();
 
+    if (levelDef.guardian) {
+      const guardianY = gy - 118 + Math.sin(time * 2.2) * 6;
+      ctx.save();
+      ctx.translate(gx - 38, guardianY);
+      ctx.scale(guardianActive ? 1 : 0.72, guardianActive ? 1 : 0.72);
+
+      const aura = ctx.createRadialGradient(0, 0, 4, 0, 0, 42);
+      aura.addColorStop(0, guardianActive ? 'rgba(216, 158, 255, 0.82)' : 'rgba(91, 233, 255, 0.35)');
+      aura.addColorStop(1, 'rgba(125, 72, 180, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = guardianActive ? '#40285f' : '#314c69';
+      ctx.strokeStyle = guardianActive ? '#e4b2ff' : '#8ff7ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -30);
+      ctx.lineTo(18, -8);
+      ctx.lineTo(14, 24);
+      ctx.lineTo(-14, 24);
+      ctx.lineTo(-18, -8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      if (guardianActive) {
+        ctx.fillStyle = 'rgba(18, 10, 38, 0.82)';
+        roundRect(gx - 62, gy - 196, 48, 18, 999);
+        ctx.fill();
+        ctx.fillStyle = '#f3d8ff';
+        ctx.font = '700 9px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`GUARDIAN ${guardianHealth}/3`, gx - 38, gy - 184);
+      }
+    }
+
+    if (portalUnlocked) {
+      ctx.save();
+      ctx.strokeStyle = '#9dfcff';
+      ctx.lineWidth = 5;
+      ctx.shadowColor = '#77efff';
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.ellipse(gx + 42, gy - 60, 24, 42, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(75, 220, 255, 0.22)';
+      ctx.beginPath();
+      ctx.ellipse(gx + 42, gy - 60, 19, 37, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     // Distinct Destination GOAL / HEART CRYSTAL pill
     const label = levelDef.destination
-      ? levelDef.destination.label
+      ? (portalUnlocked ? 'FINAL PORTAL' : 'GUARDIAN PORTAL')
       : levelIndex === LEVELS.length - 1 ? 'CRYSTAL' : 'GOAL';
     const ly = cy - 36;
     const tw = label.length * 7.6 + 20;
