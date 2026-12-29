@@ -16,6 +16,14 @@
     <!-- HUD (shown during active gameplay) -->
     <div id="hud" class="hidden">
       <div class="hud-left">
+        <div class="hud-card hero-card" id="hudHeroCard">
+          <span class="hero-dot" id="hudHeroDot"></span>
+          <div class="hero-meta">
+            <span class="hero-role" id="hudHeroRole">WITCH</span>
+            <span class="hero-name" id="hudHeroName">Lyra</span>
+          </div>
+        </div>
+
         <div class="hud-card level-card">
           <div class="level-badge" id="hudLevelNum">LEVEL 1</div>
           <div class="level-name" id="hudLevelName">Sunlit Shallows</div>
@@ -77,10 +85,37 @@
         <h1 class="game-title">Magic Bridge</h1>
         <p class="game-subtitle">
           Weave bridges of starlight across floating sky islands. Every span drains your
-          limited <em>Spell Energy</em> — read the ruins, trust the mysterious platforms,
+          limited <em>Spell Energy</em> — choose your hero, master the mysterious platforms,
           and rekindle the three Sanctum Beacons.
         </p>
 
+        <!-- Character Selection -->
+        <div class="char-select-section">
+          <div class="section-label">CHOOSE YOUR HERO</div>
+          <div class="char-grid">
+            <button type="button" class="char-card selected" data-char="witch" aria-pressed="true">
+              <span class="char-check">✓ SELECTED</span>
+              <div class="char-canvas-wrap">
+                <canvas id="preview-witch" class="char-canvas" width="136" height="136"></canvas>
+              </div>
+              <div class="char-name">Lyra</div>
+              <div class="char-role">Moonbloom Witch</div>
+              <div class="char-desc">Starlit Broom-Wand · Violet Magic</div>
+            </button>
+
+            <button type="button" class="char-card" data-char="wizard" aria-pressed="false">
+              <span class="char-check">SELECT</span>
+              <div class="char-canvas-wrap">
+                <canvas id="preview-wizard" class="char-canvas" width="136" height="136"></canvas>
+              </div>
+              <div class="char-name">Aldric</div>
+              <div class="char-role">Starweave Wizard</div>
+              <div class="char-desc">Arcane Oak Staff · Celestial Gold</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="section-label">START LEVEL</div>
         <div class="level-select-row">
           <button class="lvl-pill" data-level="0">
             <span class="pill-num">I</span>
@@ -150,8 +185,8 @@
         <div class="eyebrow">THE HEART CRYSTAL SHINES</div>
         <h2>Aethelgard Reborn</h2>
         <div class="stars-display" id="victoryStars">★★★</div>
-        <p>
-          With one final span of radiant Aether, Lyra reaches the summit of the Celestial Spire.
+        <p id="victoryStory">
+          With one final span of radiant Aether, your hero reaches the summit of the Celestial Spire.
           The Heart Crystal blazes back to life, mending the Great Causeway across all seven
           Sanctums as golden dawn sweeps away the Sundering Eclipse forever.
         </p>

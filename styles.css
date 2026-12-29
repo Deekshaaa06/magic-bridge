@@ -79,6 +79,42 @@ html, body {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
 
+.hero-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 13px;
+}
+
+.hero-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #d38cff;
+  box-shadow: 0 0 12px rgba(211, 140, 255, 0.9);
+  flex-shrink: 0;
+}
+
+.hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hero-role {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #e2b8ff;
+}
+
+.hero-name {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
+
 .level-card {
   display: flex;
   flex-direction: column;
@@ -289,7 +325,23 @@ html, body {
   padding: 20px;
 }
 
-.title-panel, .story-card {
+.title-panel {
+  width: min(690px, 100%);
+  padding: 26px 32px;
+  border-radius: 24px;
+  background: rgba(10, 19, 38, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(152, 226, 255, 0.32);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.story-card {
   width: min(600px, 100%);
   padding: 34px 36px;
   border-radius: 24px;
@@ -301,6 +353,125 @@ html, body {
     0 24px 70px rgba(0, 0, 0, 0.5),
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
   text-align: center;
+}
+
+.section-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: rgba(215, 232, 255, 0.68);
+  margin-bottom: 8px;
+}
+
+.char-select-section {
+  margin-bottom: 16px;
+}
+
+.char-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.char-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 14px 13px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(160, 210, 255, 0.22);
+  background: rgba(18, 28, 56, 0.58);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+}
+
+.char-card:hover {
+  transform: translateY(-2px);
+}
+
+.char-card[data-char="witch"]:hover,
+.char-card[data-char="witch"].selected {
+  border-color: rgba(220, 140, 255, 0.85);
+  background: radial-gradient(circle at 50% 35%, rgba(158, 72, 220, 0.28) 0%, rgba(24, 18, 52, 0.78) 100%);
+  box-shadow: 0 12px 30px rgba(160, 75, 230, 0.32), inset 0 0 18px rgba(255, 160, 220, 0.14);
+}
+
+.char-card[data-char="wizard"]:hover,
+.char-card[data-char="wizard"].selected {
+  border-color: rgba(120, 215, 255, 0.88);
+  background: radial-gradient(circle at 50% 35%, rgba(45, 140, 235, 0.28) 0%, rgba(14, 28, 58, 0.78) 100%);
+  box-shadow: 0 12px 30px rgba(60, 165, 255, 0.32), inset 0 0 18px rgba(255, 215, 125, 0.14);
+}
+
+.char-check {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(235, 244, 255, 0.7);
+}
+
+.char-card[data-char="witch"].selected .char-check {
+  background: rgba(226, 130, 255, 0.3);
+  border: 1px solid rgba(255, 175, 230, 0.55);
+  color: #ffe3f8;
+}
+
+.char-card[data-char="wizard"].selected .char-check {
+  background: rgba(91, 210, 255, 0.28);
+  border: 1px solid rgba(255, 218, 130, 0.55);
+  color: #fff2c6;
+}
+
+.char-canvas-wrap {
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.char-canvas {
+  width: 112px;
+  height: 112px;
+  display: block;
+}
+
+.char-name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.char-role {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.char-card[data-char="witch"] .char-role {
+  color: #e2aaff;
+}
+
+.char-card[data-char="wizard"] .char-role {
+  color: #8ee4ff;
+}
+
+.char-desc {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 3px;
 }
 
 .eyebrow {
@@ -501,8 +672,11 @@ html, body {
 }
 
 @media (max-width: 760px) {
-  .level-select-row, .stats-grid {
+  .level-select-row, .stats-grid, .char-grid {
     grid-template-columns: 1fr;
+  }
+  .hero-card {
+    display: none;
   }
   #hintBar {
     display: none;
