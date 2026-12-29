@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Magic Bridge — Aethelgard Sky Adventure</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <!-- HUD (shown during active gameplay) -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-card level-card">
+          <div class="level-badge" id="hudLevelNum">LEVEL 1</div>
+          <div class="level-name" id="hudLevelName">Sunlit Shallows</div>
+        </div>
+
+        <div class="hud-card energy-card">
+          <div class="energy-header">
+            <span class="energy-label">✦ AETHER</span>
+            <span class="energy-value"><strong id="hudEnergyNow">135</strong><span id="hudEnergyMax">/135</span></span>
+          </div>
+          <div class="energy-bar-track">
+            <div class="energy-bar-fill" id="hudEnergyBar"></div>
+            <div class="energy-bar-preview" id="hudEnergyPreview"></div>
+          </div>
+        </div>
+
+        <div class="hud-card shard-card">
+          <span class="shard-icon">◆</span>
+          <span id="hudShards">0/3</span>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnOverview" class="hud-btn" title="Toggle Level Overview (Tab)">
+          <span>◈</span> Map
+        </button>
+        <button id="btnUndo" class="hud-btn" title="Undo Last Bridge — 100% Refund (Z / Right-Click)">
+          <span>↩</span> Undo
+        </button>
+        <button id="btnClear" class="hud-btn" title="Dissolve All Bridges (C)">
+          <span>✕</span> Clear
+        </button>
+        <button id="btnRestart" class="hud-btn" title="Restart Level (R)">
+          <span>↻</span> Reset
+        </button>
+        <button id="btnMute" class="hud-btn icon-only" title="Toggle Sound (M)">
+          <span id="muteIcon">♪</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom compact hint strip -->
+    <div id="hintBar" class="hidden">
+      <span><kbd>A/D</kbd> Move</span>
+      <span><kbd>Space</kbd>/<kbd>W</kbd> Jump</span>
+      <span><kbd>Drag</kbd> Weave Bridge</span>
+      <span><kbd>Z</kbd>/<kbd>Right-Click</kbd> Refund</span>
+      <span><kbd>Tab</kbd> Sky Map</span>
+      <span><kbd>R</kbd> Reset</span>
+    </div>
+
+    <!-- Level Banner Toast -->
+    <div id="toast" class="hidden"></div>
+
+    <!-- Title Screen Overlay -->
+    <div id="titleOverlay" class="overlay">
+      <div class="title-panel">
+        <div class="eyebrow">AETHELGARD ARCHIPELAGO</div>
+        <h1 class="game-title">Magic Bridge</h1>
+        <p class="game-subtitle">
+          Weave bridges of starlight across floating sky islands. Every span drains your
+          limited <em>Spell Energy</em> — read the ruins, trust the mysterious platforms,
+          and rekindle the three Sanctum Beacons.
+        </p>
+
+        <div class="level-select-row">
+          <button class="lvl-pill" data-level="0">
+            <span class="pill-num">I</span>
+            <span class="pill-title">Sunlit Shallows</span>
+            <span class="pill-stars" id="stars-0">☆☆☆</span>
+          </button>
+          <button class="lvl-pill" data-level="1">
+            <span class="pill-num">II</span>
+            <span class="pill-title">Mist Ruins</span>
+            <span class="pill-stars" id="stars-1">☆☆☆</span>
+          </button>
+          <button class="lvl-pill" data-level="2">
+            <span class="pill-num">III</span>
+            <span class="pill-title">Celestial Spire</span>
+            <span class="pill-stars" id="stars-2">☆☆☆</span>
+          </button>
+        </div>
+
+        <button id="btnPlay" class="primary-btn">Begin Journey</button>
+      </div>
+    </div>
+
+    <!-- Story Intro Modal (per level) -->
+    <div id="storyOverlay" class="overlay hidden">
+      <div class="story-card">
+        <div class="eyebrow" id="storyAct">LEVEL 1 OF 3</div>
+        <h2 id="storyTitle">Sunlit Shallows</h2>
+        <p id="storyText"></p>
+        <div class="story-mechanics" id="storyMechanics"></div>
+        <div class="modal-actions">
+          <button id="btnStoryStart" class="primary-btn">Enter Island</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Modal -->
+    <div id="completeOverlay" class="overlay hidden">
+      <div class="story-card">
+        <div class="eyebrow" id="completeLabel">BEACON REKINDLED</div>
+        <h2 id="completeTitle">Sanctum Restored</h2>
+        <div class="stars-display" id="completeStars">★★★</div>
+        <p id="completeStory"></p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Aether Left</span>
+            <span class="stat-value" id="statEnergyLeft">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Bridges Woven</span>
+            <span class="stat-value" id="statBridges">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Shards Found</span>
+            <span class="stat-value" id="statShards">0/0</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnReplayLevel" class="secondary-btn">Replay</button>
+          <button id="btnNextLevel" class="primary-btn">Next Island</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Victory Epilogue Modal -->
+    <div id="victoryOverlay" class="overlay hidden">
+      <div class="story-card victory-card">
+        <div class="eyebrow">THE HEART CRYSTAL SHINES</div>
+        <h2>Aethelgard Reborn</h2>
+        <div class="stars-display" id="victoryStars">★★★</div>
+        <p>
+          With one final span of radiant Aether, Lyra reaches the summit of the Celestial Spire.
+          The Heart Crystal blazes back to life, mending the Great Causeway across all seven
+          Sanctums as golden dawn sweeps away the Sundering Eclipse forever.
+        </p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Aether Saved</span>
+            <span class="stat-value" id="victoryEnergy">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Shards Collected</span>
+            <span class="stat-value" id="victoryShards">0/11</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Stars</span>
+            <span class="stat-value" id="victoryTotalStars">0/9</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btnReturnTitle" class="primary-btn">Return to Sky Map</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
