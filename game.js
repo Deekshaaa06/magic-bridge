@@ -210,20 +210,21 @@
       biome: 'darkKingdom',
       worldW: WORLD_W,
       worldH: WORLD_H,
-      maxEnergy: 76,
-      starThresholds: [1, 18, 32],
+      maxEnergy: 68,
+      starThresholds: [1, 16, 28],
       timeLimit: 120,
       story:
         'Beyond the shifting mist lies the Enchanted Dark Kingdom, a forbidden realm of black ' +
         'floating citadels and violet magical barriers. Read the wide gaps, route around every ' +
-        'barrier, conserve only 76 Aether, time platforms that disappear and reappear, and reach the final Heart Crystal.',
+        'barrier, conserve only 68 Aether, time rotating and disappearing platforms, avoid magical traps, and reach the final Heart Crystal.',
       completionStory:
         'The dark kingdom awakens beneath the Heart Crystal! Its wards fall silent, revealing ' +
         'the restored Great Causeway and the end of the journey.',
       mechanics: [
-        { label: '◆ 76 Aether — Plan Every Bridge', kind: 'gold' },
+        { label: '◆ 68 Aether — Plan Every Bridge', kind: 'gold' },
         { label: '◇ Magical Barriers Block Routes', kind: 'warn' },
         { label: '◌ Platforms Disappear and Reappear', kind: 'warn' },
+        { label: '↻ Rotating Platforms and Moving Traps', kind: 'warn' },
         { label: '◷ 120 Second Final Challenge', kind: 'warn' },
       ],
       spawn: { x: 88, y: 504 },
@@ -237,6 +238,8 @@
         { id: 'l3_s1', type: 'stone', x: 420, y: 458, w: 72, h: 28 },
         // Middle dark citadel
         { id: 'l3_i2', type: 'island', x: 560, y: 475, w: 132, h: 190, rune: true, waystone: true, crystal: true, waterfall: true },
+        // Rotating relay platform
+        { id: 'l3_r1', type: 'rotating', x: 640, y: 438, w: 82, h: 18, axis: 'y', amp: 24, speed: 1.05, phase: 0.6 },
         // Vertical drift and fragile crossing
         { id: 'l3_d2', type: 'drift', x: 724, y: 430, w: 70, h: 24, axis: 'y', amp: 52, speed: 0.82, phase: 1.2 },
         { id: 'l3_p2', type: 'phase', x: 790, y: 420, w: 54, h: 22, phaseOffset: 1.25 },
@@ -257,6 +260,11 @@
       barriers: [
         { id: 'l3_ba1', x: 508, y: 306, w: 18, h: 156, axis: 'y', baseX: 508, baseY: 306, amp: 34, speed: 0.65, phase: 0.4 },
         { id: 'l3_ba2', x: 902, y: 292, w: 18, h: 170, axis: 'y', baseX: 902, baseY: 292, amp: 42, speed: 0.72, phase: 1.8 },
+      ],
+      obstacles: [
+        { id: 'l3_o1', kind: 'saw', x: 320, y: 420, w: 34, h: 34, axis: 'y', baseX: 320, baseY: 420, amp: 48, speed: 1.18, phase: 0.2 },
+        { id: 'l3_o2', kind: 'orb', x: 695, y: 360, w: 32, h: 32, axis: 'x', baseX: 695, baseY: 360, amp: 62, speed: 0.88, phase: 1.3 },
+        { id: 'l3_o3', kind: 'saw', x: 934, y: 360, w: 36, h: 36, axis: 'y', baseX: 934, baseY: 360, amp: 58, speed: 1.28, phase: 2.1 },
       ],
       goal: { x: 1160, y: 355 },
       destination: { x: 1160, y: 355, label: 'HEART CRYSTAL' },
@@ -624,7 +632,7 @@
     if (p.type === 'boost' || p.type === 'broken') return false;
     if (p.type === 'fragile') return p.state !== 'broken';
     if (p.type === 'phase') return p.state !== 'broken';
-    return p.type === 'island' || p.type === 'stone' || p.type === 'drift';
+    return p.type === 'island' || p.type === 'stone' || p.type === 'drift' || p.type === 'rotating';
   }
 
   function getBridgeBounds(b) {
@@ -873,11 +881,11 @@
       trainingGuide.innerHTML = `
         <div class="training-guide-title">DARK KINGDOM FINAL CHALLENGE</div>
         <div class="training-guide-row">
-          <span><b>1</b> Plan the shortest route across each wide gap</span>
-          <span><b>2</b> Wait for phase platforms to reappear</span>
-          <span><b>3</b> Reach the Heart Crystal with Aether to spare</span>
+          <span><b>1</b> Plan around wide gaps and rotating platforms</span>
+          <span><b>2</b> Wait for phase platforms and avoid moving traps</span>
+          <span><b>3</b> Reach the Heart Crystal before the timer expires</span>
         </div>
-        <div class="training-guide-energy">Limited Aether is 76. Barriers block routes; phase platforms vanish briefly and return after 2 seconds.</div>`;
+        <div class="training-guide-energy">Limited Aether is 68. Traps knock you back; phase platforms return after 2 seconds and rotating relays change position.</div>`;
     }
   }
 
@@ -1361,6 +1369,11 @@
         } else {
           p.y = p.baseY + wave * p.amp;
         }
+      }
+
+      if (p.type === 'rotating') {
+        p.y = p.baseY + Math.sin(time * p.speed + p.phase) * p.amp;
+        p.angle = Math.sin(time * p.speed * 0.72 + p.phase) * 0.32;
       }
 
       p.dx = p.x - oldX;
@@ -2201,6 +2214,27 @@
   }
 
   function drawPlatform(p) {
+    if (p.type === 'rotating') {
+      ctx.save();
+      ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
+      ctx.rotate(p.angle || 0);
+      ctx.fillStyle = '#4c3468';
+      ctx.strokeStyle = '#d0a3ff';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = '#a65cff';
+      ctx.shadowBlur = 12;
+      roundRect(-p.w / 2, -p.h / 2, p.w, p.h, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffe8ff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
+
     if (p.type === 'boost') {
       const pulse = p.pulse + 0.5 + 0.5 * Math.sin(time * 5);
       ctx.save();
