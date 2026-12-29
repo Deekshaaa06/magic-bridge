@@ -148,6 +148,7 @@
       worldH: WORLD_H,
       maxEnergy: 112,
       starThresholds: [1, 25, 45],
+      timeLimit: 90,
       story:
         'Enter the Shifting Stage, where rune platforms slide across mist currents and changed ' +
         'spacing alters every bridge. Watch one complete movement cycle, choose a safe crossing ' +
@@ -159,6 +160,7 @@
         { label: '⇄ Observe Before Moving', kind: 'gold' },
         { label: '✦ Place Bridges at Safe Width', kind: '' },
         { label: '⚡ Time Fragile Platforms', kind: 'warn' },
+        { label: '◷ 90 Second Countdown', kind: 'warn' },
       ],
       spawn: { x: 98, y: 476 },
       platforms: [
@@ -425,6 +427,8 @@
   const hudEnergyPreview = document.getElementById('hudEnergyPreview');
   const hudEnergySub = document.getElementById('hudEnergySub');
   const hudShards = document.getElementById('hudShards');
+  const hudCountdown = document.getElementById('hudCountdown');
+  const hudCountdownValue = document.getElementById('hudCountdownValue');
 
   const btnOverview = document.getElementById('btnOverview');
   const btnCast = document.getElementById('btnCast');
@@ -483,6 +487,9 @@
   let screenShake = 0;
   let time = 0;
   let toastTimer = 0;
+  let countdownRemaining = 0;
+  let countdownActive = false;
+  let countdownLastSecond = -1;
 
   let player = {
     x: 100,
@@ -726,6 +733,9 @@
 
     maxEnergy = levelDef.maxEnergy;
     energy = maxEnergy;
+    countdownRemaining = levelDef.timeLimit || 0;
+    countdownActive = false;
+    countdownLastSecond = -1;
 
     player.x = levelDef.spawn.x;
     player.y = levelDef.spawn.y;
@@ -777,6 +787,9 @@
     hud.classList.toggle('hidden', !playingUI);
     hintBar.classList.toggle('hidden', !playingUI);
     trainingGuide.classList.toggle('hidden', !playingUI || (levelIndex !== 0 && levelIndex !== 1));
+    const hasCountdown = playingUI && Boolean(levelDef.timeLimit);
+    hudCountdown.classList.toggle('hidden', !hasCountdown);
+    if (hasCountdown) countdownActive = true;
 
     if (playingUI && levelIndex === 0) {
       trainingGuide.innerHTML = `
@@ -795,7 +808,7 @@
           <span><b>2</b> Time jumps onto the changing positions</span>
           <span><b>3</b> Cast shorter bridges across the smallest safe gaps</span>
         </div>
-        <div class="training-guide-energy">Moving platforms earn 0 Aether. Fragile platforms begin crumbling after you land; cross immediately.</div>`;
+        <div class="training-guide-energy">Countdown: 90 seconds. Moving platforms earn 0 Aether. Fragile platforms crumble after landing; cross immediately.</div>`;
     }
   }
 
@@ -821,6 +834,14 @@
 
     hudLevelNum.textContent = `LEVEL ${levelIndex + 1}`;
     hudLevelName.textContent = levelDef.name;
+
+    if (levelDef.timeLimit) {
+      const total = Math.max(0, Math.ceil(countdownRemaining));
+      const minutes = Math.floor(total / 60);
+      const seconds = total % 60;
+      hudCountdownValue.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+      hudCountdown.classList.toggle('urgent', countdownActive && total <= 15);
+    }
 
     const eInt = Math.max(0, Math.round(energy));
     hudEnergyNow.textContent = eInt;
@@ -3258,6 +3279,22 @@
     if (toastTimer > 0) {
       toastTimer -= dt;
       if (toastTimer <= 0) toastEl.classList.add('hidden');
+    }
+
+    if (mode === 'playing' && countdownActive && countdownRemaining > 0) {
+      countdownRemaining = Math.max(0, countdownRemaining - dt);
+      const countdownSecond = Math.ceil(countdownRemaining);
+      if (countdownSecond !== countdownLastSecond) {
+        countdownLastSecond = countdownSecond;
+        updateHUD();
+      }
+      if (countdownRemaining <= 0) {
+        countdownActive = false;
+        sfx.playDeny();
+        screenShake = Math.max(screenShake, 10);
+        showToast('Time expired — the stage resets!', 2.2);
+        loadLevel(levelIndex, false);
+      }
     }
 
     updatePlatforms(dt);
