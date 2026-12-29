@@ -38,6 +38,8 @@
   const MAX_FALL_SPEED = 900;
   const LEDGE_STEP_TOLERANCE = 10;
   const BRIDGE_THICKNESS = 12;
+  const AETHER_REGEN_PER_SECOND = 1.25;
+  const BRIDGE_DURATION = 18;
 
   // ----------------------------- Characters ---------------------------------
   const CHARACTERS = {
@@ -527,6 +529,7 @@
   let rifts = [];
   let movingObstacles = [];
   let magicalBarriers = [];
+  let energyCollectibles = [];
   let particles = [];
   let magicRings = [];
   let clouds = [];
@@ -782,6 +785,11 @@
     }));
 
     rifts = levelDef.rifts.map((r) => ({ ...r, phase: Math.random() * Math.PI * 2 }));
+    energyCollectibles = [
+      { x: levelDef.spawn.x + 205, y: levelDef.spawn.y - 70, value: 12, collected: false, phase: 0 },
+      { x: levelDef.worldW * 0.5, y: levelDef.worldH * 0.48, value: 14, collected: false, phase: 1.7 },
+      { x: levelDef.goal.x - 150, y: levelDef.goal.y - 145, value: 16, collected: false, phase: 3.1 },
+    ];
     movingObstacles = (levelDef.obstacles || []).map((o) => ({
       ...o,
       baseX: o.baseX ?? o.x,
@@ -977,7 +985,7 @@
       hudEnergySub.className = 'energy-sub warn';
     } else {
       hudEnergyPreview.style.opacity = '0';
-      hudEnergySub.textContent = `3★ Goal: ${star3}+ left · ${bridges.length} bridge${bridges.length === 1 ? '' : 's'} placed`;
+      hudEnergySub.textContent = `✦ +${AETHER_REGEN_PER_SECOND}/sec · 3★ Goal: ${star3}+ left · ${bridges.length} bridge${bridges.length === 1 ? '' : 's'} · stability ${BRIDGE_DURATION}s`;
       hudEnergySub.className = 'energy-sub';
     }
 
@@ -1249,6 +1257,7 @@
       length: target.length,
       cost: target.cost,
       createdAt: time,
+      stability: 1,
     };
 
     bridges.push(b);
@@ -1289,6 +1298,7 @@
       length: pointer.length,
       cost: pointer.cost,
       createdAt: time,
+      stability: 1,
     };
 
     bridges.push(b);
@@ -1776,6 +1786,24 @@
         sfx.playShard();
         spawnParticles(s.x, s.y, 16, '#7df9ff', { speed: 150, life: 0.6, gravity: -20, size: 4 });
         showToast(`+${s.value} Aether Shard!`, 1.4);
+        updateHUD();
+      }
+    }
+
+    for (const collectible of energyCollectibles) {
+      if (collectible.collected) continue;
+      const cy = collectible.y + Math.sin(time * 2.8 + collectible.phase) * 8;
+      if (dist(px, py, collectible.x, cy) < 30) {
+        collectible.collected = true;
+        energy = Math.min(maxEnergy, energy + collectible.value);
+        sfx.playShard();
+        spawnParticles(collectible.x, cy, 12, '#e9d5ff', {
+          speed: 140,
+          life: 0.55,
+          gravity: -25,
+          size: 4,
+        });
+        showToast(`+${collectible.value} Energy mote`, 1.4);
         updateHUD();
       }
     }
@@ -2792,6 +2820,37 @@
     }
   }
 
+  function drawEnergyCollectibles() {
+    for (const collectible of energyCollectibles) {
+      if (collectible.collected) continue;
+      const y = collectible.y + Math.sin(time * 2.8 + collectible.phase) * 8;
+      ctx.save();
+      const glow = ctx.createRadialGradient(collectible.x, y, 2, collectible.x, y, 30);
+      glow.addColorStop(0, 'rgba(255, 248, 210, 0.95)');
+      glow.addColorStop(0.35, 'rgba(202, 154, 255, 0.58)');
+      glow.addColorStop(1, 'rgba(202, 154, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(collectible.x, y, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(collectible.x, y);
+      ctx.rotate(time * 1.8 + collectible.phase);
+      ctx.fillStyle = '#f3dfff';
+      ctx.strokeStyle = '#b987ff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -11);
+      ctx.lineTo(8, 0);
+      ctx.lineTo(0, 11);
+      ctx.lineTo(-8, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function drawRifts() {
     for (const r of rifts) {
       ctx.save();
@@ -2912,6 +2971,18 @@
     ctx.moveTo(b.x1, b.y1 - 2);
     ctx.lineTo(ex, ey - 2);
     ctx.stroke();
+
+    // Bridge stability indicator
+    const stability = b.stability ?? 1;
+    const barWidth = Math.max(12, b.length * 0.42);
+    const barX = (b.x1 + b.x2) / 2 - barWidth / 2;
+    const barY = (b.y1 + b.y2) / 2 - 22;
+    ctx.fillStyle = 'rgba(8, 18, 38, 0.78)';
+    roundRect(barX, barY, barWidth, 5, 999);
+    ctx.fill();
+    ctx.fillStyle = stability > 0.35 ? '#78efff' : '#ff7198';
+    roundRect(barX, barY, barWidth * stability, 5, 999);
+    ctx.fill();
 
     // Delicate hanging light arches underneath
     const segments = Math.max(2, Math.floor(b.length / 42));
@@ -3628,6 +3699,7 @@
     drawGoalBeacon();
     drawRifts();
     drawShards();
+    drawEnergyCollectibles();
 
     for (const b of bridges) drawBridge(b, false);
 
@@ -3760,6 +3832,22 @@
         screenShake = Math.max(screenShake, 10);
         showToast('Time expired — the stage resets!', 2.2);
         loadLevel(levelIndex, false);
+      }
+    }
+
+    if (mode === 'playing') {
+      energy = Math.min(maxEnergy, energy + AETHER_REGEN_PER_SECOND * dt);
+
+      for (let i = bridges.length - 1; i >= 0; i--) {
+        const bridge = bridges[i];
+        const age = time - bridge.createdAt;
+        bridge.stability = clamp(1 - age / BRIDGE_DURATION, 0, 1);
+        if (age >= BRIDGE_DURATION) {
+          bridges.splice(i, 1);
+          spawnBridgeSparkles(bridge, '#ff9db8');
+          showToast('Magic Bridge stability expired', 1.2);
+          updateHUD();
+        }
       }
     }
 
