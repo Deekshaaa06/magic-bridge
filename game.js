@@ -35,6 +35,7 @@
   const FALL_GRAVITY_MULT = 1.18;
   const MAX_FALL_SPEED = 900;
   const LEDGE_STEP_TOLERANCE = 10;
+  const BRIDGE_THICKNESS = 12;
 
   // ----------------------------- Characters ---------------------------------
   const CHARACTERS = {
@@ -533,6 +534,46 @@
 
   function dist(x1, y1, x2, y2) {
     return Math.hypot(x2 - x1, y2 - y1);
+  }
+
+  function boxesOverlap(a, b) {
+    return a.x < b.x + b.w &&
+      a.x + a.w > b.x &&
+      a.y < b.y + b.h &&
+      a.y + a.h > b.y;
+  }
+
+  function getPlayerBounds() {
+    return {
+      x: player.x,
+      y: player.y,
+      w: player.w,
+      h: player.h,
+    };
+  }
+
+  function getPlatformBounds(p) {
+    if (p.type === 'island') {
+      return { x: p.x, y: p.y, w: p.w, h: p.h };
+    }
+    if (p.type === 'stone') {
+      return { x: p.x, y: p.y, w: p.w, h: 52 };
+    }
+    return { x: p.x, y: p.y, w: p.w, h: p.h };
+  }
+
+  function isSolidPlatform(p) {
+    if (p.type === 'boost' || p.type === 'broken') return false;
+    if (p.type === 'fragile') return p.state !== 'broken';
+    return p.type === 'island' || p.type === 'stone' || p.type === 'drift';
+  }
+
+  function getBridgeBounds(b) {
+    const left = Math.min(b.x1, b.x2);
+    const right = Math.max(b.x1, b.x2);
+    const top = Math.min(b.y1, b.y2) - 2;
+    const bottom = Math.max(b.y1, b.y2) + BRIDGE_THICKNESS;
+    return { x: left, y: top, w: right - left, h: bottom - top };
   }
 
   function distToSegment(px, py, x1, y1, x2, y2) {
@@ -1282,26 +1323,34 @@
     const grav = player.vy > 0 ? GRAVITY * FALL_GRAVITY_MULT : GRAVITY;
     player.vy = Math.min(MAX_FALL_SPEED, player.vy + grav * dt);
 
-    // ---- Step 1: Horizontal movement + solid island side-wall collision ----
+    // ---- Step 1: Horizontal movement + bounding-box platform / bridge collisions ----
     player.x += player.vx * dt;
     player.x = clamp(player.x, 8, levelDef.worldW - player.w - 8);
 
     for (const p of platforms) {
-      if (p.type !== 'island') continue;
-      // Match upper cliff face (allowing small ledge step-up tolerance at top rim)
-      const wallTop = p.y + LEDGE_STEP_TOLERANCE;
-      const wallBot = p.y + p.h * 0.72;
-      const overlapsY = player.y + player.h > wallTop && player.y < wallBot;
-      if (!overlapsY) continue;
+      if (!isSolidPlatform(p)) continue;
+      const bounds = getPlatformBounds(p);
+      if (!boxesOverlap(getPlayerBounds(), bounds)) continue;
 
-      const overlapsX = player.x + player.w > p.x && player.x < p.x + p.w;
-      if (!overlapsX) continue;
-
-      if (prevX + player.w <= p.x + 6) {
-        player.x = p.x - player.w;
+      if (prevX + player.w <= bounds.x + 6) {
+        player.x = bounds.x - player.w;
         player.vx = 0;
-      } else if (prevX >= p.x + p.w - 6) {
-        player.x = p.x + p.w;
+      } else if (prevX >= bounds.x + bounds.w - 6) {
+        player.x = bounds.x + bounds.w;
+        player.vx = 0;
+      }
+    }
+
+    // Bridge bodies also collide from the sides.
+    for (const b of bridges) {
+      const bounds = getBridgeBounds(b);
+      if (!boxesOverlap(getPlayerBounds(), bounds)) continue;
+
+      if (prevX + player.w <= bounds.x + 6) {
+        player.x = bounds.x - player.w;
+        player.vx = 0;
+      } else if (prevX >= bounds.x + bounds.w - 6) {
+        player.x = bounds.x + bounds.w;
         player.vx = 0;
       }
     }
@@ -1311,6 +1360,39 @@
 
     const centerX = player.x + player.w / 2;
     const bottom = player.y + player.h;
+
+    // Prevent upward jumps and falling movement from passing through bridge bodies.
+    for (const b of bridges) {
+      if (centerX < b.x1 - 2 || centerX > b.x2 + 2) continue;
+      const surfY = bridgeYAt(b, centerX);
+      const bridgeBottom = surfY + BRIDGE_THICKNESS;
+      if (
+        player.vy < 0 &&
+        prevY >= bridgeBottom &&
+        player.y + player.h > surfY &&
+        player.y < bridgeBottom
+      ) {
+        player.y = bridgeBottom;
+        player.vy = 0;
+      }
+    }
+
+    // Prevent upward jumps from passing through the solid bodies of platforms.
+    for (const p of platforms) {
+      if (!isSolidPlatform(p)) continue;
+      const bounds = getPlatformBounds(p);
+      if (
+        player.x + player.w > bounds.x &&
+        player.x < bounds.x + bounds.w &&
+        player.vy < 0
+      ) {
+        const underside = bounds.y + bounds.h;
+        if (prevY >= underside && player.y < underside) {
+          player.y = underside;
+          player.vy = 0;
+        }
+      }
+    }
 
     let landed = false;
     let landedPlat = null;
