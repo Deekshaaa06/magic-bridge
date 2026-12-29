@@ -417,6 +417,7 @@
   const hudShards = document.getElementById('hudShards');
 
   const btnOverview = document.getElementById('btnOverview');
+  const btnCast = document.getElementById('btnCast');
   const btnUndo = document.getElementById('btnUndo');
   const btnClear = document.getElementById('btnClear');
   const btnRestart = document.getElementById('btnRestart');
@@ -459,6 +460,7 @@
   let shards = [];
   let rifts = [];
   let particles = [];
+  let magicRings = [];
   let clouds = [];
   let starsBg = [];
   let motes = [];
@@ -488,6 +490,7 @@
     boostCooldown: 0,
     invulnTimer: 0,
     casting: false,
+    autoCastTimer: 0,
     scaleX: 1,
     scaleY: 1,
   };
@@ -666,6 +669,7 @@
 
     bridges = [];
     particles = [];
+    magicRings = [];
     cloakTrail = [];
     overviewMode = false;
     btnOverview.classList.remove('active');
@@ -685,6 +689,7 @@
     player.boostCooldown = 0;
     player.invulnTimer = 0;
     player.casting = false;
+    player.autoCastTimer = 0;
     player.scaleX = 1;
     player.scaleY = 1;
 
@@ -884,6 +889,143 @@
     pointer.reason = '';
   }
 
+  function spawnBridgeAppearFX(b) {
+    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
+    spawnBridgeSparkles(b, hero.sparkle);
+    spawnBridgeSparkles(b, biome.accent);
+    spawnBridgeSparkles(b, '#fff3be');
+    magicRings.push(
+      { x: b.x1, y: b.y1, r: 6, maxR: 48, life: 0.52, maxLife: 0.52, color: hero.sparkle },
+      { x: b.x2, y: b.y2, r: 6, maxR: 54, life: 0.58, maxLife: 0.58, color: biome.accent }
+    );
+    player.autoCastTimer = 0.36;
+  }
+
+  function findAutoBridgeTarget() {
+    // Pick nearest static platform anchor near player
+    let startPlat = player.standingPlatform && player.standingPlatform.type !== 'drift' && player.standingPlatform.type !== 'boost'
+      ? player.standingPlatform
+      : null;
+
+    const px = player.x + player.w / 2;
+    const py = player.y + player.h;
+
+    if (!startPlat) {
+      let bestDist = 140;
+      for (const p of platforms) {
+        if (p.type === 'drift' || p.type === 'boost') continue;
+        if (p.type === 'fragile' && p.state === 'broken') continue;
+        const edgeX = player.facing >= 0 ? p.x + p.w - 2 : p.x + 2;
+        const d = dist(px, py, edgeX, p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          startPlat = p;
+        }
+      }
+    }
+
+    if (!startPlat) return null;
+
+    const sx = player.facing >= 0 ? startPlat.x + startPlat.w - 2 : startPlat.x + 2;
+    const sy = startPlat.y;
+
+    let bestCandidate = null;
+    let bestScore = Infinity;
+
+    for (const target of platforms) {
+      if (target === startPlat) continue;
+      if (target.type === 'drift' || target.type === 'boost') continue;
+      if (target.type === 'fragile' && target.state === 'broken') continue;
+
+      const tx = player.facing >= 0 ? target.x + 2 : target.x + target.w - 2;
+      const ty = target.y;
+
+      // Must be in front of start anchor in the facing direction
+      if (player.facing >= 0 && tx <= sx + MIN_BRIDGE_LEN * 0.5) continue;
+      if (player.facing < 0 && tx >= sx - MIN_BRIDGE_LEN * 0.5) continue;
+
+      const length = dist(sx, sy, tx, ty);
+      if (length < MIN_BRIDGE_LEN || length > MAX_BRIDGE_LEN) continue;
+
+      const adx = Math.abs(tx - sx);
+      const ady = Math.abs(ty - sy);
+      if (adx < 12 || ady / adx > MAX_SLOPE) continue;
+
+      // Skip if an equivalent bridge already spans these anchors
+      const exists = bridges.some((b) => {
+        const d1 = dist(b.x1, b.y1, Math.min(sx, tx), sx < tx ? sy : ty);
+        const d2 = dist(b.x2, b.y2, Math.max(sx, tx), sx < tx ? ty : sy);
+        return d1 < 28 && d2 < 28;
+      });
+      if (exists) continue;
+
+      let blocked = false;
+      for (const r of rifts) {
+        if (distToSegment(r.x, r.y, sx, sy, tx, ty) < r.r + 6) {
+          blocked = true;
+          break;
+        }
+      }
+
+      const cost = Math.ceil(length * ENERGY_PER_PX);
+      const score = length + (blocked ? 500 : 0);
+      if (score < bestScore) {
+        bestScore = score;
+        bestCandidate = {
+          x1: Math.min(sx, tx),
+          y1: sx < tx ? sy : ty,
+          x2: Math.max(sx, tx),
+          y2: sx < tx ? ty : sy,
+          length,
+          cost,
+          blocked,
+          affordable: cost <= energy,
+        };
+      }
+    }
+
+    return bestCandidate;
+  }
+
+  function castAutoBridge() {
+    if (mode !== 'playing') return;
+    sfx.unlock();
+    const target = findAutoBridgeTarget();
+    if (!target) {
+      sfx.playDeny();
+      showToast('No gap ahead — turn around or drag with mouse', 1.6);
+      return;
+    }
+    if (target.blocked) {
+      sfx.playDeny();
+      showToast('Blocked by Shadow Rift! Find another route', 1.6);
+      return;
+    }
+    if (!target.affordable) {
+      sfx.playDeny();
+      showToast(`Need ${target.cost} Aether (have ${Math.floor(energy)})`, 1.6);
+      return;
+    }
+
+    const b = {
+      id: bridgeSeq++,
+      x1: target.x1,
+      y1: target.y1,
+      x2: target.x2,
+      y2: target.y2,
+      length: target.length,
+      cost: target.cost,
+      createdAt: time,
+    };
+
+    bridges.push(b);
+    energy -= b.cost;
+    sfx.playWeaveBridge();
+    spawnBridgeAppearFX(b);
+    screenShake = Math.max(screenShake, 4);
+    updateHUD();
+  }
+
   function commitBridge() {
     evaluateBridgePreview();
     if (!pointer.valid) {
@@ -914,9 +1056,7 @@
     bridges.push(b);
     energy -= b.cost;
     sfx.playWeaveBridge();
-    const hero = CHARACTERS[selectedChar] || CHARACTERS.witch;
-    spawnBridgeSparkles(b, hero.sparkle);
-    spawnBridgeSparkles(b, biome.accent);
+    spawnBridgeAppearFX(b);
     screenShake = Math.max(screenShake, 3.5);
     updateHUD();
   }
@@ -1027,6 +1167,7 @@
   function updatePlayer(dt) {
     if (player.boostCooldown > 0) player.boostCooldown -= dt;
     if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    if (player.autoCastTimer > 0) player.autoCastTimer -= dt;
 
     const wasGrounded = player.grounded;
     const prevVy = player.vy;
@@ -1412,6 +1553,15 @@
       p.vy += p.gravity * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
+    }
+    for (let i = magicRings.length - 1; i >= 0; i--) {
+      const r = magicRings[i];
+      r.life -= dt;
+      if (r.life <= 0) {
+        magicRings.splice(i, 1);
+        continue;
+      }
+      r.r = lerp(6, r.maxR, 1 - r.life / r.maxLife);
     }
   }
 
@@ -2031,7 +2181,6 @@
 
   function drawBridge(b, preview = false) {
     ctx.save();
-    const age = preview ? 1 : clamp((time - b.createdAt) / 0.25, 0, 1);
 
     if (preview) {
       const color = !pointer.valid
@@ -2082,12 +2231,13 @@
       return;
     }
 
-    // Solid woven Magic Bridge
-    const ex = lerp(b.x1, b.x2, age);
-    const ey = lerp(b.y1, b.y2, age);
+    // Solid woven Magic Bridge with luminous materialization comet
+    const animAge = preview ? 1 : clamp((time - b.createdAt) / 0.34, 0, 1);
+    const ex = lerp(b.x1, b.x2, animAge);
+    const ey = lerp(b.y1, b.y2, animAge);
 
     // Outer luminous aura
-    ctx.strokeStyle = 'rgba(91, 233, 255, 0.34)';
+    ctx.strokeStyle = 'rgba(91, 233, 255, 0.36)';
     ctx.lineWidth = 22;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -2122,7 +2272,7 @@
     for (let i = 0; i < segments; i++) {
       const t1 = i / segments;
       const t2 = (i + 1) / segments;
-      if (t2 > age) break;
+      if (t2 > animAge) break;
       const ax = lerp(b.x1, b.x2, t1);
       const ay = lerp(b.y1, b.y2, t1) + 6;
       const bx = lerp(b.x1, b.x2, t2);
@@ -2131,6 +2281,29 @@
       ctx.moveTo(ax, ay);
       ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + 12, bx, by);
       ctx.stroke();
+    }
+
+    // Leading starlight comet while bridge is weaving into place
+    if (animAge < 1) {
+      const cg = ctx.createRadialGradient(ex, ey, 2, ex, ey, 26);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.45, '#8ff8ff');
+      cg.addColorStop(1, 'rgba(91, 233, 255, 0)');
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 26, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Travelling subtle energy glint along solid bridge
+    const pulseT = ((time * 0.45 + b.id * 0.37) % 1);
+    if (animAge >= 1) {
+      const gx = lerp(b.x1, b.x2, pulseT);
+      const gy = lerp(b.y1, b.y2, pulseT) - 1;
+      ctx.fillStyle = 'rgba(255, 252, 215, 0.85)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      ctx.fill();
     }
 
     // End anchor crystals
@@ -2619,12 +2792,46 @@
       vy: player.vy,
       grounded: player.grounded,
       animTime: player.animTime,
-      casting: pointer.dragging && mode === 'playing',
+      casting: (pointer.dragging || player.autoCastTimer > 0) && mode === 'playing',
     });
 
     ctx.restore();
 
     // Subtle wand/staff channeling beam while weaving bridges
+    // Subtle smart auto-bridge hint when near a gap (press B / E or click Cast)
+    if (mode === 'playing' && !pointer.dragging) {
+      const auto = findAutoBridgeTarget();
+      if (auto && !auto.blocked) {
+        const hintColor = auto.affordable ? 'rgba(130, 245, 255, 0.58)' : 'rgba(255, 110, 140, 0.58)';
+        ctx.save();
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 9]);
+        ctx.beginPath();
+        ctx.moveTo(auto.x1, auto.y1);
+        ctx.lineTo(auto.x2, auto.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (auto.x1 + auto.x2) / 2;
+        const my = (auto.y1 + auto.y2) / 2 - 20;
+        const label = `B · ✦ ${auto.cost}`;
+        ctx.font = '700 11px Inter, sans-serif';
+        const tw = ctx.measureText(label).width + 16;
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.72)';
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 1.2;
+        roundRect(mx - tw / 2, my - 10, tw, 20, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = auto.affordable ? '#aef8ff' : '#ff9db3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, mx, my);
+        ctx.restore();
+      }
+    }
+
     if (pointer.dragging && mode === 'playing') {
       ctx.save();
       ctx.strokeStyle = hero.beam;
@@ -2655,6 +2862,18 @@
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * a), 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    for (const r of magicRings) {
+      const a = clamp(r.life / r.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = 2.6 * a + 0.6;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+      ctx.stroke();
       ctx.restore();
     }
   }
@@ -2800,6 +3019,40 @@
       }
     }
 
+    // Subtle smart auto-bridge hint when near a gap (press B / E or click Cast)
+    if (mode === 'playing' && !pointer.dragging) {
+      const auto = findAutoBridgeTarget();
+      if (auto && !auto.blocked) {
+        const hintColor = auto.affordable ? 'rgba(130, 245, 255, 0.58)' : 'rgba(255, 110, 140, 0.58)';
+        ctx.save();
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 9]);
+        ctx.beginPath();
+        ctx.moveTo(auto.x1, auto.y1);
+        ctx.lineTo(auto.x2, auto.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (auto.x1 + auto.x2) / 2;
+        const my = (auto.y1 + auto.y2) / 2 - 20;
+        const label = `B · ✦ ${auto.cost}`;
+        ctx.font = '700 11px Inter, sans-serif';
+        const tw = ctx.measureText(label).width + 16;
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.72)';
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 1.2;
+        roundRect(mx - tw / 2, my - 10, tw, 20, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = auto.affordable ? '#aef8ff' : '#ff9db3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, mx, my);
+        ctx.restore();
+      }
+    }
+
     if (pointer.dragging && mode === 'playing') {
       drawBridge(
         {
@@ -2907,6 +3160,7 @@
       keys.jump = true;
       player.jumpBufferTimer = JUMP_BUFFER;
     }
+    if (code === 'KeyB' || code === 'KeyE') castAutoBridge();
     if (code === 'KeyZ') undoLastBridge();
     if (code === 'KeyC') clearAllBridges();
     if (code === 'KeyR') {
@@ -2972,6 +3226,40 @@
     const w = screenToWorld(e.clientX, e.clientY);
     pointer.worldX = w.x;
     pointer.worldY = w.y;
+
+    // Subtle smart auto-bridge hint when near a gap (press B / E or click Cast)
+    if (mode === 'playing' && !pointer.dragging) {
+      const auto = findAutoBridgeTarget();
+      if (auto && !auto.blocked) {
+        const hintColor = auto.affordable ? 'rgba(130, 245, 255, 0.58)' : 'rgba(255, 110, 140, 0.58)';
+        ctx.save();
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([8, 9]);
+        ctx.beginPath();
+        ctx.moveTo(auto.x1, auto.y1);
+        ctx.lineTo(auto.x2, auto.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const mx = (auto.x1 + auto.x2) / 2;
+        const my = (auto.y1 + auto.y2) / 2 - 20;
+        const label = `B · ✦ ${auto.cost}`;
+        ctx.font = '700 11px Inter, sans-serif';
+        const tw = ctx.measureText(label).width + 16;
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.72)';
+        ctx.strokeStyle = hintColor;
+        ctx.lineWidth = 1.2;
+        roundRect(mx - tw / 2, my - 10, tw, 20, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = auto.affordable ? '#aef8ff' : '#ff9db3';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, mx, my);
+        ctx.restore();
+      }
+    }
 
     if (pointer.dragging && mode === 'playing') {
       const snap = snapPoint(w.x, w.y);
@@ -3098,6 +3386,7 @@
     btnOverview.classList.toggle('active', overviewMode);
   });
 
+  btnCast.addEventListener('click', castAutoBridge);
   btnUndo.addEventListener('click', undoLastBridge);
   btnClear.addEventListener('click', clearAllBridges);
   btnRestart.addEventListener('click', () => {
