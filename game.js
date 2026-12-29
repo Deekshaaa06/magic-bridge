@@ -447,7 +447,14 @@
   function loadProgress() {
     try {
       const raw = localStorage.getItem('magicBridgeProgress_v1');
-      if (raw) return JSON.parse(raw);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          stars: Array.isArray(parsed.stars) ? parsed.stars.slice(0, 3).map((n) => clamp(Number(n) || 0, 0, 3)) : [0, 0, 0],
+          bestEnergy: Array.isArray(parsed.bestEnergy) ? parsed.bestEnergy.slice(0, 3).map((n) => Math.max(0, Number(n) || 0)) : [0, 0, 0],
+          shardsFound: Array.isArray(parsed.shardsFound) ? parsed.shardsFound.slice(0, 3).map((n) => Math.max(0, Number(n) || 0)) : [0, 0, 0],
+        };
+      }
     } catch {}
     return { stars: [0, 0, 0], bestEnergy: [0, 0, 0], shardsFound: [0, 0, 0] };
   }
@@ -2011,8 +2018,8 @@
       document.getElementById('victoryStars').textContent = starStr(earned);
       document.getElementById('victoryStory').textContent =
         `With one final span of radiant Aether, ${CHARACTERS[selectedChar].name} the ${CHARACTERS[selectedChar].title} ` +
-        `reaches the summit of the Celestial Spire. The Heart Crystal blazes back to life, mending the ` +
-        `Great Causeway across all seven Sanctums as golden dawn sweeps away the Sundering Eclipse forever.`;
+        `defeats the Dark Guardian and enters the Final Portal. The Heart Crystal blazes back to life, mending the ` +
+        `Great Causeway across all three Sanctums as golden dawn sweeps away the shadows forever.`;
       document.getElementById('victoryEnergy').textContent = totalE;
       document.getElementById('victoryShards').textContent = `${totalSh}/${maxSh}`;
       document.getElementById('victoryTotalStars').textContent = `${totalSt}/9`;
