@@ -135,8 +135,40 @@ html, body {
   color: var(--text-main);
 }
 
+@keyframes energyShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
 .energy-card {
-  min-width: 220px;
+  min-width: 238px;
+  transition: border-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+.energy-card.energy-deny {
+  border-color: rgba(255, 92, 128, 0.92);
+  box-shadow: 0 0 22px rgba(255, 80, 120, 0.52);
+  animation: energyShake 0.36s ease;
+}
+
+.energy-sub {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: rgba(215, 234, 255, 0.72);
+  white-space: nowrap;
+}
+
+.energy-sub.warn {
+  color: #ff9cb4;
+}
+
+.energy-sub.bonus {
+  color: #ffe294;
 }
 
 .energy-header {
@@ -191,6 +223,11 @@ html, body {
 .energy-bar-fill.critical {
   background: linear-gradient(90deg, #ff5577 0%, #ff9966 100%);
   box-shadow: 0 0 12px rgba(255, 85, 119, 0.75);
+}
+
+.energy-bar-fill.bonus {
+  background: linear-gradient(90deg, #42e8ff 0%, #fff0a8 65%, #ffd479 100%);
+  box-shadow: 0 0 16px rgba(255, 218, 125, 0.85);
 }
 
 .energy-bar-preview {
@@ -259,6 +296,13 @@ html, body {
   background: linear-gradient(135deg, rgba(72, 224, 255, 0.45) 0%, rgba(255, 212, 121, 0.36) 100%);
   border-color: #fff0b8;
   box-shadow: 0 0 22px rgba(91, 233, 255, 0.48);
+}
+
+.hud-btn.cast-btn.insufficient {
+  background: rgba(95, 28, 48, 0.52);
+  border-color: rgba(255, 105, 140, 0.55);
+  color: rgba(255, 200, 215, 0.85);
+  box-shadow: none;
 }
 
 .hud-btn.icon-only {

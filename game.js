@@ -410,10 +410,12 @@
   const hudHeroDot = document.getElementById('hudHeroDot');
   const hudHeroRole = document.getElementById('hudHeroRole');
   const hudHeroName = document.getElementById('hudHeroName');
+  const hudEnergyCard = document.getElementById('hudEnergyCard');
   const hudEnergyNow = document.getElementById('hudEnergyNow');
   const hudEnergyMax = document.getElementById('hudEnergyMax');
   const hudEnergyBar = document.getElementById('hudEnergyBar');
   const hudEnergyPreview = document.getElementById('hudEnergyPreview');
+  const hudEnergySub = document.getElementById('hudEnergySub');
   const hudShards = document.getElementById('hudShards');
 
   const btnOverview = document.getElementById('btnOverview');
@@ -757,8 +759,13 @@
 
     const pct = clamp((energy / maxEnergy) * 100, 0, 100);
     hudEnergyBar.style.width = `${pct}%`;
-    hudEnergyBar.classList.toggle('low', pct <= 32 && pct > 14);
-    hudEnergyBar.classList.toggle('critical', pct <= 14);
+    hudEnergyBar.classList.toggle('bonus', energy > maxEnergy);
+    hudEnergyBar.classList.toggle('low', pct <= 35 && pct > 15 && energy <= maxEnergy);
+    hudEnergyBar.classList.toggle('critical', pct <= 15);
+
+    const star3 = levelDef.starThresholds[2];
+    const autoHint = !pointer.dragging && mode === 'playing' ? findAutoBridgeTarget() : null;
+    btnCast.classList.toggle('insufficient', Boolean(autoHint && !autoHint.affordable));
 
     if (pointer.dragging && pointer.cost > 0) {
       const previewPct = clamp((pointer.cost / maxEnergy) * 100, 0, pct);
@@ -768,8 +775,33 @@
       hudEnergyPreview.style.background = pointer.valid
         ? 'rgba(255, 224, 120, 0.78)'
         : 'rgba(255, 80, 110, 0.85)';
+
+      if (pointer.cost > energy) {
+        hudEnergySub.textContent = `Need ${Math.ceil(pointer.cost - energy)} more Aether — shorten span or Undo (Z)`;
+        hudEnergySub.className = 'energy-sub warn';
+      } else if (!pointer.valid) {
+        hudEnergySub.textContent = pointer.reason || 'Adjust placement';
+        hudEnergySub.className = 'energy-sub warn';
+      } else {
+        hudEnergySub.textContent = `After cast: ${Math.floor(energy - pointer.cost)} Aether left`;
+        hudEnergySub.className = 'energy-sub';
+      }
+    } else if (autoHint && !autoHint.blocked && !autoHint.affordable) {
+      hudEnergyPreview.style.opacity = '0';
+      hudEnergySub.textContent = `Insufficient Aether (${autoHint.cost} needed) — Undo (Z) or find shard`;
+      hudEnergySub.className = 'energy-sub warn';
+    } else if (energy > maxEnergy) {
+      hudEnergyPreview.style.opacity = '0';
+      hudEnergySub.textContent = `✦ Bonus Shard Aether! (+${Math.round(energy - maxEnergy)})`;
+      hudEnergySub.className = 'energy-sub bonus';
+    } else if (energy < 35) {
+      hudEnergyPreview.style.opacity = '0';
+      hudEnergySub.textContent = 'Low energy! Use stones, Drift slabs or Z to refund';
+      hudEnergySub.className = 'energy-sub warn';
     } else {
       hudEnergyPreview.style.opacity = '0';
+      hudEnergySub.textContent = `3★ Goal: ${star3}+ left · ${bridges.length} bridge${bridges.length === 1 ? '' : 's'} placed`;
+      hudEnergySub.className = 'energy-sub';
     }
 
     const got = shards.filter((s) => s.collected).length;
@@ -987,6 +1019,12 @@
     return bestCandidate;
   }
 
+  function flashEnergyDeny() {
+    hudEnergyCard.classList.remove('energy-deny');
+    void hudEnergyCard.offsetWidth; // restart keyframe animation cleanly
+    hudEnergyCard.classList.add('energy-deny');
+  }
+
   function castAutoBridge() {
     if (mode !== 'playing') return;
     sfx.unlock();
@@ -1003,7 +1041,8 @@
     }
     if (!target.affordable) {
       sfx.playDeny();
-      showToast(`Need ${target.cost} Aether (have ${Math.floor(energy)})`, 1.6);
+      flashEnergyDeny();
+      showToast(`Not enough Aether! Need ${target.cost} — press Z to refund or grab a Shard`, 2.2);
       return;
     }
 
@@ -1031,7 +1070,12 @@
     if (!pointer.valid) {
       if (pointer.length >= MIN_BRIDGE_LEN) {
         sfx.playDeny();
-        showToast(pointer.reason || 'Cannot weave bridge here', 1.4);
+        if (pointer.cost > energy) {
+          flashEnergyDeny();
+          showToast(`Insufficient Aether! Need ${pointer.cost} — shorten span or press Z to refund`, 2.2);
+        } else {
+          showToast(pointer.reason || 'Cannot weave bridge here', 1.4);
+        }
       }
       return;
     }
@@ -1068,7 +1112,7 @@
       return;
     }
     const b = bridges.pop();
-    energy = Math.min(maxEnergy + 120, energy + b.cost);
+    energy += b.cost;
     sfx.playUndo();
     spawnBridgeSparkles(b, '#ffd479');
     showToast(`+${b.cost} Aether refunded`, 1.2);
@@ -1176,6 +1220,7 @@
     player.scaleX = lerp(player.scaleX, 1, Math.min(1, dt * 14));
     player.scaleY = lerp(player.scaleY, 1, Math.min(1, dt * 14));
 
+    const prevStandingPlat = player.standingPlatform;
     // Carry player smoothly on moving Drift Platforms
     if (player.grounded && player.standingPlatform) {
       player.x += player.standingPlatform.dx;
@@ -1369,6 +1414,10 @@
     } else {
       player.grounded = false;
       player.standingPlatform = null;
+    }
+
+    if (player.standingPlatform !== prevStandingPlat) {
+      updateHUD();
     }
 
     // 3. Collect Aether Shards
