@@ -136,6 +136,7 @@
       ],
       rifts: [],
       goal: { x: 1160, y: 520 },
+      destination: { x: 1160, y: 520, label: 'DESTINATION BEACON' },
     },
     {
       id: 1,
@@ -406,6 +407,7 @@
 
   const hud = document.getElementById('hud');
   const hintBar = document.getElementById('hintBar');
+  const trainingGuide = document.getElementById('trainingGuide');
   const toastEl = document.getElementById('toast');
 
   const hudLevelNum = document.getElementById('hudLevelNum');
@@ -771,6 +773,7 @@
     const playingUI = mode === 'playing';
     hud.classList.toggle('hidden', !playingUI);
     hintBar.classList.toggle('hidden', !playingUI);
+    trainingGuide.classList.toggle('hidden', !playingUI || levelIndex !== 0);
   }
 
   function openStoryModal() {
@@ -1540,8 +1543,9 @@
     cloakTrail.unshift({ x: player.x + player.w / 2 - player.facing * 4, y: player.y + 18 });
     if (cloakTrail.length > 10) cloakTrail.pop();
 
-    // 6. Goal Beacon Check
-    if (dist(px, py, levelDef.goal.x, levelDef.goal.y - 34) < 52) {
+    // 6. Destination / Goal Beacon Check
+    const destination = levelDef.destination || levelDef.goal;
+    if (mode === 'playing' && dist(px, py, destination.x, destination.y - 34) < 52) {
       handleLevelComplete();
     }
 
@@ -1573,6 +1577,7 @@
   }
 
   function handleLevelComplete() {
+    if (mode !== 'playing') return;
     sfx.playVictory();
     spawnParticles(levelDef.goal.x, levelDef.goal.y - 45, 42, '#ffd479', {
       speed: 220,
@@ -2223,7 +2228,9 @@
     ctx.stroke();
 
     // Distinct Destination GOAL / HEART CRYSTAL pill
-    const label = levelIndex === LEVELS.length - 1 ? 'CRYSTAL' : 'GOAL';
+    const label = levelDef.destination
+      ? levelDef.destination.label
+      : levelIndex === LEVELS.length - 1 ? 'CRYSTAL' : 'GOAL';
     const ly = cy - 36;
     const tw = label.length * 7.6 + 20;
     ctx.font = '700 10px Inter, sans-serif';
