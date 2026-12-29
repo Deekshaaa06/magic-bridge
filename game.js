@@ -141,7 +141,7 @@
     {
       id: 1,
       numeral: 'II',
-      name: 'Whispering Mist Ruins',
+      name: 'Shifting Stage',
       actLabel: 'LEVEL 2 OF 3',
       biome: 'mist',
       worldW: WORLD_W,
@@ -149,25 +149,27 @@
       maxEnergy: 112,
       starThresholds: [1, 25, 45],
       story:
-        'Deep in the Whispering Mist Ruins, Drift Platforms glide along ancient currents while ' +
-        'cracked Fragile Sigils crumble moments after a footstep. Time your crossing cleanly ' +
-        'and weave only the bridges you truly need.',
+        'Enter the Shifting Stage, where rune platforms slide across mist currents and changed ' +
+        'spacing alters every bridge. Watch one complete movement cycle, choose a safe crossing ' +
+        'moment, and place bridges only where the geometry opens a reliable route.',
       completionStory:
-        'Jade lanterns flare through the fog as the Mist Sanctum reawakens. High above, ' +
-        'the starlit silhouette of the Celestial Spire pierces the swirling aurora.',
+        'The Shifting Stage settles into perfect balance. Your timing and bridge judgment unlock ' +
+        'the path toward the Celestial Spire.',
       mechanics: [
-        { label: '⇄ Drift Platform (0 Aether)', kind: 'gold' },
-        { label: '⚡ Fragile Sigils Crumble', kind: 'warn' },
-        { label: '◆ 3 Mist Shards (+16)', kind: '' },
+        { label: '⇄ Observe Before Moving', kind: 'gold' },
+        { label: '✦ Place Bridges at Safe Width', kind: '' },
+        { label: '⚡ Time Fragile Platforms', kind: 'warn' },
       ],
       spawn: { x: 98, y: 476 },
       platforms: [
         // Start Platform
         { id: 'l2_i1', type: 'island', x: 42, y: 520, w: 154, h: 135, rune: true, arch: true, isStart: true },
-        // Drift 1 (Horizontal)
-        { id: 'l2_d1', type: 'drift', x: 248, y: 500, w: 74, h: 24, axis: 'x', amp: 48, speed: 1.05, phase: 0 },
+        // Horizontal shifting platform
+        { id: 'l2_d1', type: 'drift', x: 248, y: 500, w: 74, h: 24, axis: 'x', amp: 56, speed: 0.82, phase: 0 },
         // Mid Island
         { id: 'l2_i2', type: 'island', x: 415, y: 480, w: 120, h: 165, rune: true, waterfall: true, crystal: true, waystone: true },
+        // Vertical shifting platform
+        { id: 'l2_d2', type: 'drift', x: 585, y: 452, w: 78, h: 24, axis: 'y', amp: 58, speed: 0.72, phase: 1.1 },
         // Fragile Sigil 1
         { id: 'l2_f1', type: 'fragile', x: 720, y: 450, w: 68, h: 22 },
         // Fragile Sigil 2
@@ -176,12 +178,13 @@
         { id: 'l2_goal', type: 'island', x: 1090, y: 320, w: 150, h: 290, rune: true, isGoal: true, waterfall: true, crystal: true },
       ],
       shards: [
-        { x: 315, y: 432, value: 16 },
-        { x: 628, y: 396, value: 16 },
-        { x: 901, y: 362, value: 16 },
+        { x: 300, y: 445, value: 18 },
+        { x: 624, y: 385, value: 18 },
+        { x: 946, y: 350, value: 18 },
       ],
       rifts: [],
       goal: { x: 1170, y: 320 },
+      destination: { x: 1170, y: 320, label: 'SHIFTING STAGE EXIT' },
     },
     {
       id: 2,
@@ -773,7 +776,27 @@
     const playingUI = mode === 'playing';
     hud.classList.toggle('hidden', !playingUI);
     hintBar.classList.toggle('hidden', !playingUI);
-    trainingGuide.classList.toggle('hidden', !playingUI || levelIndex !== 0);
+    trainingGuide.classList.toggle('hidden', !playingUI || (levelIndex !== 0 && levelIndex !== 1));
+
+    if (playingUI && levelIndex === 0) {
+      trainingGuide.innerHTML = `
+        <div class="training-guide-title">BRIDGE CREATION CHALLENGE</div>
+        <div class="training-guide-row">
+          <span><b>1</b> Move to a platform edge</span>
+          <span><b>2</b> Press <kbd>B</kbd> or drag between platforms</span>
+          <span><b>3</b> Cross to the Destination Beacon</span>
+        </div>
+        <div class="training-guide-energy">Watch your Aether: each bridge costs 0.25 per pixel. Press <kbd>Z</kbd> to undo and refund it.</div>`;
+    } else if (playingUI && levelIndex === 1) {
+      trainingGuide.innerHTML = `
+        <div class="training-guide-title">SHIFTING STAGE CHALLENGE</div>
+        <div class="training-guide-row">
+          <span><b>1</b> Watch both moving platforms complete a cycle</span>
+          <span><b>2</b> Time jumps onto the changing positions</span>
+          <span><b>3</b> Cast shorter bridges across the smallest safe gaps</span>
+        </div>
+        <div class="training-guide-energy">Moving platforms earn 0 Aether. Fragile platforms begin crumbling after you land; cross immediately.</div>`;
+    }
   }
 
   function openStoryModal() {
