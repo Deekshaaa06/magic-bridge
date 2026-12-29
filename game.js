@@ -439,11 +439,20 @@
   const btnMute = document.getElementById('btnMute');
   const muteIcon = document.getElementById('muteIcon');
 
+  const homeOverlay = document.getElementById('homeOverlay');
+  const instructionsOverlay = document.getElementById('instructionsOverlay');
+  const exitOverlay = document.getElementById('exitOverlay');
   const titleOverlay = document.getElementById('titleOverlay');
   const storyOverlay = document.getElementById('storyOverlay');
   const completeOverlay = document.getElementById('completeOverlay');
   const victoryOverlay = document.getElementById('victoryOverlay');
 
+  const btnStartGame = document.getElementById('btnStartGame');
+  const btnInstructions = document.getElementById('btnInstructions');
+  const btnExit = document.getElementById('btnExit');
+  const btnCloseInstructions = document.getElementById('btnCloseInstructions');
+  const btnReturnFromExit = document.getElementById('btnReturnFromExit');
+  const btnBackHome = document.getElementById('btnBackHome');
   const btnPlay = document.getElementById('btnPlay');
   const btnStoryStart = document.getElementById('btnStoryStart');
   const btnReplayLevel = document.getElementById('btnReplayLevel');
@@ -451,7 +460,10 @@
   const btnReturnTitle = document.getElementById('btnReturnTitle');
 
   // ----------------------------- Game State ---------------------------------
-  let mode = 'title'; // 'title' | 'story' | 'playing' | 'complete' | 'victory'
+  let mode = 'home'; // 'home' | 'instructions' | 'exit' | 'title' | 'story' | 'playing' | 'complete' | 'victory'
+  let lanterns = [];
+  let shootingStars = [];
+  let shootingTimer = 1.6;
   let selectedChar = loadSelectedChar();
   let hoveredChar = null;
   let levelIndex = 0;
@@ -560,6 +572,17 @@
 
   // ----------------------------- Ambient Scenery ----------------------------
   function buildAmbient() {
+    lanterns = [];
+    for (let i = 0; i < 14; i++) {
+      lanterns.push({
+        x: Math.random() * levelDef.worldW,
+        y: 110 + Math.random() * (levelDef.worldH - 140),
+        speed: 14 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+        size: 4 + Math.random() * 4.5,
+        warm: i % 2 === 0,
+      });
+    }
     clouds = [];
     for (let i = 0; i < 16; i++) {
       clouds.push({
@@ -699,6 +722,9 @@
 
   function setMode(newMode) {
     mode = newMode;
+    homeOverlay.classList.toggle('hidden', mode !== 'home');
+    instructionsOverlay.classList.toggle('hidden', mode !== 'instructions');
+    exitOverlay.classList.toggle('hidden', mode !== 'exit');
     titleOverlay.classList.toggle('hidden', mode !== 'title');
     storyOverlay.classList.toggle('hidden', mode !== 'story');
     completeOverlay.classList.toggle('hidden', mode !== 'complete');
@@ -1277,9 +1303,10 @@
   }
 
   function updateCamera(dt) {
-    if (mode === 'title') {
+    if (mode === 'home' || mode === 'instructions' || mode === 'exit' || mode === 'title') {
       cam.zoom = 1;
-      cam.x = (Math.sin(time * 0.14) * 0.5 + 0.5) * Math.max(0, levelDef.worldW - view.w);
+      const panSpeed = mode === 'home' ? 0.11 : 0.14;
+      cam.x = (Math.sin(time * panSpeed) * 0.5 + 0.5) * Math.max(0, levelDef.worldW - view.w);
       cam.y = Math.max(0, levelDef.worldH - view.h) * 0.5;
       return;
     }
@@ -1324,6 +1351,37 @@
         m.y = levelDef.worldH - 40;
         m.x = Math.random() * levelDef.worldW;
       }
+    }
+    // Floating glowing sky lanterns
+    for (const l of lanterns) {
+      l.y -= l.speed * dt;
+      l.x += Math.sin(time * 0.9 + l.phase) * 14 * dt;
+      if (l.y < 20) {
+        l.y = levelDef.worldH - 25;
+        l.x = Math.random() * levelDef.worldW;
+      }
+    }
+    // Occasional shooting stars across the sky
+    if (mode === 'home' || mode === 'title' || mode === 'instructions' || mode === 'exit' || levelDef.biome === 'aurora') {
+      shootingTimer -= dt;
+      if (shootingTimer <= 0) {
+        shootingTimer = 2.6 + Math.random() * 3.8;
+        shootingStars.push({
+          x: view.w * (0.25 + Math.random() * 0.65),
+          y: view.h * (0.04 + Math.random() * 0.28),
+          vx: -(260 + Math.random() * 140),
+          vy: 110 + Math.random() * 80,
+          life: 0.95,
+          maxLife: 0.95,
+        });
+      }
+    }
+    for (let i = shootingStars.length - 1; i >= 0; i--) {
+      const ss = shootingStars[i];
+      ss.life -= dt;
+      ss.x += ss.vx * dt;
+      ss.y += ss.vy * dt;
+      if (ss.life <= 0) shootingStars.splice(i, 1);
     }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -2556,6 +2614,56 @@
 
     drawSkyAndBackdrop();
 
+    // Shooting stars across the upper sky
+    for (const ss of shootingStars) {
+      const a = clamp(ss.life / ss.maxLife, 0, 1);
+      ctx.save();
+      const sg = ctx.createLinearGradient(ss.x, ss.y, ss.x - ss.vx * 0.22, ss.y - ss.vy * 0.22);
+      sg.addColorStop(0, `rgba(255, 252, 224, ${a})`);
+      sg.addColorStop(0.35, `rgba(130, 240, 255, ${a * 0.65})`);
+      sg.addColorStop(1, 'rgba(130, 240, 255, 0)');
+      ctx.strokeStyle = sg;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(ss.x, ss.y);
+      ctx.lineTo(ss.x - ss.vx * 0.22, ss.y - ss.vy * 0.22);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(255, 255, 240, ${a})`;
+      ctx.beginPath();
+      ctx.arc(ss.x, ss.y, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Subtle rotating arcane compass rings behind the Home Screen title
+    if (mode === 'home') {
+      ctx.save();
+      ctx.translate(view.w / 2, view.h * 0.44);
+      ctx.strokeStyle = 'rgba(255, 232, 165, 0.14)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, 205, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.rotate(time * 0.18);
+      ctx.strokeStyle = 'rgba(120, 240, 255, 0.18)';
+      ctx.setLineDash([12, 18]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 172, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 214, 125, 0.4)' : 'rgba(120, 242, 255, 0.4)';
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * 205, Math.sin(ang) * 205, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // Camera transform (supports zoom overview + subtle screen shake)
     const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
     const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
@@ -2575,6 +2683,36 @@
     drawShards();
 
     for (const b of bridges) drawBridge(b, false);
+
+    // Scenic self-weaving Magic Bridge shimmer on the Home / Menu screens
+    if (mode === 'home' || mode === 'instructions' || mode === 'exit' || mode === 'title') {
+      const shimmerBridge = {
+        x1: 306,
+        y1: 500,
+        x2: 522,
+        y2: 468,
+        length: 218,
+        createdAt: -10,
+      };
+      drawBridge(shimmerBridge, false);
+
+      // Rising glowing sky lanterns across the archipelago
+      for (const l of lanterns) {
+        const glowR = l.size * 3.8;
+        const lg = ctx.createRadialGradient(l.x, l.y, 1, l.x, l.y, glowR);
+        lg.addColorStop(0, l.warm ? 'rgba(255, 224, 140, 0.8)' : 'rgba(130, 246, 255, 0.78)');
+        lg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = l.warm ? '#fff3c4' : '#dffcff';
+        roundRect(l.x - l.size * 0.5, l.y - l.size * 0.65, l.size, l.size * 1.3, 3);
+        ctx.fill();
+      }
+    }
+
     if (pointer.dragging && mode === 'playing') {
       drawBridge(
         {
@@ -2640,7 +2778,25 @@
       e.preventDefault();
     }
 
+    if (mode === 'home') {
+      if (code === 'Enter' || code === 'Space') {
+        sfx.unlock();
+        sfx.playWeaveBridge();
+        setMode('title');
+      }
+      return;
+    }
+
+    if (mode === 'instructions' || mode === 'exit') {
+      if (code === 'Escape' || code === 'Enter') setMode('home');
+      return;
+    }
+
     if (mode === 'title') {
+      if (code === 'Escape') {
+        setMode('home');
+        return;
+      }
       if (code === 'ArrowLeft' || code === 'KeyA') selectCharacter('witch');
       if (code === 'ArrowRight' || code === 'KeyD') selectCharacter('wizard');
       if (code === 'Enter') {
@@ -2779,6 +2935,47 @@
     });
   });
 
+  btnStartGame.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.playWeaveBridge();
+    refreshTitleStars();
+    setMode('title');
+  });
+
+  btnInstructions.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.tone(587.33, 0.2, 'sine', 0.055, 0);
+    setMode('instructions');
+  });
+
+  btnCloseInstructions.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.tone(440, 0.16, 'sine', 0.045, 0);
+    setMode('home');
+  });
+
+  btnExit.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.tone(392, 0.28, 'sine', 0.05, 0, 261.6);
+    // Attempt browser tab close; always present graceful farewell screen if blocked
+    try {
+      window.close();
+    } catch {}
+    setMode('exit');
+  });
+
+  btnReturnFromExit.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.tone(523.25, 0.22, 'sine', 0.05, 0);
+    setMode('home');
+  });
+
+  btnBackHome.addEventListener('click', () => {
+    sfx.unlock();
+    sfx.tone(440, 0.16, 'sine', 0.045, 0);
+    setMode('home');
+  });
+
   btnPlay.addEventListener('click', () => {
     sfx.unlock();
     loadLevel(0, true);
@@ -2815,7 +3012,7 @@
   btnReturnTitle.addEventListener('click', () => {
     refreshTitleStars();
     loadLevel(0, false);
-    setMode('title');
+    setMode('home');
   });
 
   // ----------------------------- Init ---------------------------------------
@@ -2823,6 +3020,6 @@
   selectCharacter(selectedChar, false);
   refreshTitleStars();
   loadLevel(0, false);
-  setMode('title');
+  setMode('home');
   requestAnimationFrame(loop);
 })();

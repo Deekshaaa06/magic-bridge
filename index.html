@@ -78,15 +78,100 @@
     <!-- Level Banner Toast -->
     <div id="toast" class="hidden"></div>
 
-    <!-- Title Screen Overlay -->
-    <div id="titleOverlay" class="overlay">
+    <!-- Fantasy Home / Start Screen Overlay -->
+    <div id="homeOverlay" class="overlay home-overlay">
+      <div class="home-content">
+        <div class="home-emblem" aria-hidden="true">✦ ◈ ✦</div>
+        <div class="eyebrow home-eyebrow">AETHELGARD ARCHIPELAGO</div>
+        <h1 class="home-title">Magic Bridge</h1>
+        <p class="home-tagline">Weave light across the shattered sky · Choose your magic · Rekindle the Sanctums</p>
+
+        <div class="home-menu">
+          <button type="button" id="btnStartGame" class="home-btn home-btn-primary">
+            <span class="btn-glyph">✦</span>
+            <span>Start Game</span>
+          </button>
+          <button type="button" id="btnInstructions" class="home-btn home-btn-secondary">
+            <span class="btn-glyph">◈</span>
+            <span>Instructions</span>
+          </button>
+          <button type="button" id="btnExit" class="home-btn home-btn-exit">
+            <span class="btn-glyph">✕</span>
+            <span>Exit</span>
+          </button>
+        </div>
+
+        <div class="home-footer-note">Press <kbd>Enter</kbd> to Start · Two Heroes · Three Floating Realms</div>
+      </div>
+    </div>
+
+    <!-- Instructions Modal -->
+    <div id="instructionsOverlay" class="overlay hidden">
+      <div class="story-card instructions-card">
+        <div class="eyebrow">HOW TO PLAY</div>
+        <h2>Weaving Magic Bridges</h2>
+        <p class="inst-lead">
+          Guide your chosen hero across floating sky islands to ignite each island’s
+          <strong>Sanctum Beacon</strong> while conserving your limited <strong>Spell Energy (Aether)</strong>.
+        </p>
+
+        <div class="inst-grid">
+          <div class="inst-box">
+            <h3>Controls</h3>
+            <ul>
+              <li><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> — Move</li>
+              <li><kbd>W</kbd>/<kbd>↑</kbd>/<kbd>Space</kbd> — Jump</li>
+              <li><kbd>Click &amp; Drag</kbd> — Weave Magic Bridge</li>
+              <li><kbd>Z</kbd> or <kbd>Right-Click</kbd> — Undo (100% Refund)</li>
+              <li><kbd>C</kbd> — Clear Bridges · <kbd>R</kbd> — Reset Level</li>
+              <li><kbd>Tab</kbd> — Toggle Sky Map Overview</li>
+            </ul>
+          </div>
+          <div class="inst-box">
+            <h3>World &amp; Energy</h3>
+            <ul>
+              <li>✦ <strong>Limited Aether:</strong> Longer spans cost more energy</li>
+              <li>◆ <strong>Aether Shards:</strong> Restore bonus Spell Energy</li>
+              <li>◇ <strong>Echo Stones:</strong> Free mid-gap waypoints</li>
+              <li>⇄ <strong>Drift Platforms:</strong> Ride moving slabs for 0 Aether</li>
+              <li>⚡ <strong>Fragile Sigils:</strong> Shatter 1.25s after stepping</li>
+              <li>▲ <strong>Boost Pads</strong> launch high · ◉ <strong>Rifts</strong> block bridges</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnCloseInstructions" class="primary-btn">Back to Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Exit / Farewell Screen -->
+    <div id="exitOverlay" class="overlay hidden">
+      <div class="story-card farewell-card">
+        <div class="eyebrow">FAREWELL, TRAVELER</div>
+        <h2>Until the Stars Align</h2>
+        <p>
+          Safe travels beyond the Cloud Sea. The floating islands of Aethelgard and their
+          Sanctum Beacons will await your return.
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="btnReturnFromExit" class="primary-btn">Return to Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hero & Level Selection Overlay -->
+    <div id="titleOverlay" class="overlay hidden">
       <div class="title-panel">
-        <div class="eyebrow">AETHELGARD ARCHIPELAGO</div>
-        <h1 class="game-title">Magic Bridge</h1>
+        <div class="panel-top-row">
+          <button type="button" id="btnBackHome" class="mini-back-btn">← Home</button>
+          <div class="eyebrow" style="margin-bottom:0">SELECT HERO &amp; REALM</div>
+          <span class="panel-spacer"></span>
+        </div>
+        <h1 class="game-title small-title">Magic Bridge</h1>
         <p class="game-subtitle">
-          Weave bridges of starlight across floating sky islands. Every span drains your
-          limited <em>Spell Energy</em> — choose your hero, master the mysterious platforms,
-          and rekindle the three Sanctum Beacons.
+          Choose your hero — <em>Witch</em> or <em>Wizard</em> — and carry them through all three floating realms.
         </p>
 
         <!-- Character Selection -->
@@ -205,7 +290,7 @@
           </div>
         </div>
         <div class="modal-actions">
-          <button id="btnReturnTitle" class="primary-btn">Return to Sky Map</button>
+          <button id="btnReturnTitle" class="primary-btn">Home Screen</button>
         </div>
       </div>
     </div>
