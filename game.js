@@ -25,6 +25,8 @@
 
   const FRAGILE_DURATION = 1.25;
   const FRAGILE_RESPAWN = 3.5;
+  const PHASE_DURATION = 2.5;
+  const PHASE_RESPAWN = 2.0;
 
   const COYOTE_TIME = 0.13;
   const JUMP_BUFFER = 0.13;
@@ -208,20 +210,20 @@
       biome: 'darkKingdom',
       worldW: WORLD_W,
       worldH: WORLD_H,
-      maxEnergy: 88,
-      starThresholds: [1, 22, 38],
+      maxEnergy: 76,
+      starThresholds: [1, 18, 32],
       timeLimit: 120,
       story:
         'Beyond the shifting mist lies the Enchanted Dark Kingdom, a forbidden realm of black ' +
         'floating citadels and violet magical barriers. Read the wide gaps, route around every ' +
-        'barrier, conserve Aether, and reach the final Heart Crystal.',
+        'barrier, conserve only 76 Aether, time platforms that disappear and reappear, and reach the final Heart Crystal.',
       completionStory:
         'The dark kingdom awakens beneath the Heart Crystal! Its wards fall silent, revealing ' +
         'the restored Great Causeway and the end of the journey.',
       mechanics: [
-        { label: '◆ Wide-Gap Bridge Planning', kind: 'gold' },
+        { label: '◆ 76 Aether — Plan Every Bridge', kind: 'gold' },
         { label: '◇ Magical Barriers Block Routes', kind: 'warn' },
-        { label: '▲ Advanced Boost Pads', kind: '' },
+        { label: '◌ Platforms Disappear and Reappear', kind: 'warn' },
         { label: '◷ 120 Second Final Challenge', kind: 'warn' },
       ],
       spawn: { x: 88, y: 504 },
@@ -231,11 +233,13 @@
         { id: 'l3_b1', type: 'boost', x: 148, y: 536, w: 44, h: 12 },
         // Wide Gap 1 relay
         { id: 'l3_d1', type: 'drift', x: 286, y: 502, w: 66, h: 24, axis: 'x', amp: 42, speed: 0.94, phase: 0 },
+        { id: 'l3_p1', type: 'phase', x: 350, y: 476, w: 58, h: 22, phaseOffset: 0 },
         { id: 'l3_s1', type: 'stone', x: 420, y: 458, w: 72, h: 28 },
         // Middle dark citadel
         { id: 'l3_i2', type: 'island', x: 560, y: 475, w: 132, h: 190, rune: true, waystone: true, crystal: true, waterfall: true },
         // Vertical drift and fragile crossing
         { id: 'l3_d2', type: 'drift', x: 724, y: 430, w: 70, h: 24, axis: 'y', amp: 52, speed: 0.82, phase: 1.2 },
+        { id: 'l3_p2', type: 'phase', x: 790, y: 420, w: 54, h: 22, phaseOffset: 1.25 },
         { id: 'l3_f1', type: 'fragile', x: 842, y: 414, w: 64, h: 22 },
         // Final platform and Heart Crystal
         { id: 'l3_s2', type: 'stone', x: 970, y: 390, w: 58, h: 28 },
@@ -619,6 +623,7 @@
   function isSolidPlatform(p) {
     if (p.type === 'boost' || p.type === 'broken') return false;
     if (p.type === 'fragile') return p.state !== 'broken';
+    if (p.type === 'phase') return p.state !== 'broken';
     return p.type === 'island' || p.type === 'stone' || p.type === 'drift';
   }
 
@@ -751,7 +756,7 @@
       dx: 0,
       dy: 0,
       state: 'solid', // for fragile: solid | crumbling | broken
-      stateTimer: 0,
+      stateTimer: p.type === 'phase' ? -(p.phaseOffset || 0) : 0,
       shakeOffset: 0,
       pulse: 0,
     }));
@@ -868,11 +873,11 @@
       trainingGuide.innerHTML = `
         <div class="training-guide-title">DARK KINGDOM FINAL CHALLENGE</div>
         <div class="training-guide-row">
-          <span><b>1</b> Plan bridges around wide gaps and barriers</span>
-          <span><b>2</b> Use boost pads and drift platforms carefully</span>
-          <span><b>3</b> Reach the Heart Crystal before 120 seconds</span>
+          <span><b>1</b> Plan the shortest route across each wide gap</span>
+          <span><b>2</b> Wait for phase platforms to reappear</span>
+          <span><b>3</b> Reach the Heart Crystal with Aether to spare</span>
         </div>
-        <div class="training-guide-energy">Limited Aether is 88. Magical barriers block direct routes and bridges cannot cross them.</div>`;
+        <div class="training-guide-energy">Limited Aether is 76. Barriers block routes; phase platforms vanish briefly and return after 2 seconds.</div>`;
     }
   }
 
@@ -998,6 +1003,7 @@
     for (const p of platforms) {
       if (p.type === 'drift' || p.type === 'boost') continue;
       if (p.type === 'fragile' && p.state === 'broken') continue;
+      if (p.type === 'phase' && p.state === 'broken') continue;
       const pts = [
         { x: p.x + 2, y: p.y },
         { x: p.x + p.w - 2, y: p.y },
@@ -1115,6 +1121,7 @@
       for (const p of platforms) {
         if (p.type === 'drift' || p.type === 'boost') continue;
         if (p.type === 'fragile' && p.state === 'broken') continue;
+        if (p.type === 'phase' && p.state === 'broken') continue;
         const edgeX = player.facing >= 0 ? p.x + p.w - 2 : p.x + 2;
         const d = dist(px, py, edgeX, p.y);
         if (d < bestDist) {
@@ -1136,6 +1143,7 @@
       if (target === startPlat) continue;
       if (target.type === 'drift' || target.type === 'boost') continue;
       if (target.type === 'fragile' && target.state === 'broken') continue;
+      if (target.type === 'phase' && target.state === 'broken') continue;
 
       const tx = player.facing >= 0 ? target.x + 2 : target.x + target.w - 2;
       const ty = target.y;
@@ -1357,6 +1365,59 @@
 
       p.dx = p.x - oldX;
       p.dy = p.y - oldY;
+
+      if (p.type === 'phase') {
+        p.stateTimer -= dt;
+        if (p.state === 'solid' && p.stateTimer <= -PHASE_DURATION) {
+          p.state = 'broken';
+          p.stateTimer = PHASE_RESPAWN;
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 10, '#bfa1ff', {
+            speed: 95,
+            life: 0.42,
+            gravity: 170,
+            size: 3.5,
+          });
+        } else if (p.state === 'broken') {
+          if (p.stateTimer <= 0) {
+            p.state = 'solid';
+            p.stateTimer = -((p.phaseOffset || 0) % 1);
+            spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 8, '#d8baff', {
+              speed: 70,
+              life: 0.38,
+              gravity: -25,
+              size: 3,
+            });
+          }
+        }
+      }
+
+      if (p.type === 'phase') {
+        ctx.save();
+        if (p.state === 'broken') {
+          ctx.strokeStyle = 'rgba(202, 169, 255, 0.28)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 2;
+          roundRect(p.x, p.y, p.w, p.h, 7);
+          ctx.stroke();
+          ctx.restore();
+          return;
+        }
+
+        const remaining = clamp((p.stateTimer + PHASE_DURATION) / PHASE_DURATION, 0, 1);
+        ctx.fillStyle = '#7e5daf';
+        ctx.strokeStyle = '#d7b7ff';
+        ctx.lineWidth = 2;
+        ctx.shadowColor = '#be85ff';
+        ctx.shadowBlur = 10;
+        roundRect(p.x, p.y, p.w, p.h, 7);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 238, 255, 0.9)';
+        ctx.fillRect(p.x + 6, p.y + p.h - 5, (p.w - 12) * remaining, 2);
+        ctx.restore();
+        return;
+      }
 
       if (p.type === 'fragile') {
         if (p.state === 'crumbling') {
@@ -1608,6 +1669,7 @@
       }
 
       if (p.type === 'fragile' && p.state === 'broken') continue;
+      if (p.type === 'phase' && p.state === 'broken') continue;
 
       const withinX = player.x + player.w - 4 > p.x && player.x + 4 < p.x + p.w;
       const topSnap = wasGrounded ? LEDGE_STEP_TOLERANCE + 8 : 16;
