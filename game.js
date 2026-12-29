@@ -7,17 +7,19 @@
   'use strict';
 
   // ----------------------------- Constants ----------------------------------
+  const WORLD_W = 1280;
+  const WORLD_H = 720;
   const LOGICAL_H = 720;
   const GRAVITY = 1350;
-  const MOVE_SPEED = 242;
-  const JUMP_VEL = -540;
+  const MOVE_SPEED = 235;
+  const JUMP_VEL = -520;
   const BOOST_VEL = -790;
   const PLAYER_W = 28;
   const PLAYER_H = 44;
 
-  const ENERGY_PER_PX = 0.20;
-  const MIN_BRIDGE_LEN = 30;
-  const MAX_BRIDGE_LEN = 320;
+  const ENERGY_PER_PX = 0.25;
+  const MIN_BRIDGE_LEN = 26;
+  const MAX_BRIDGE_LEN = 260;
   const MAX_SLOPE = 1.22; // ~50.6 deg max walkable angle
   const SNAP_RADIUS = 24;
 
@@ -80,7 +82,7 @@
       .replaceAll('Between her', hero.id === 'witch' ? 'Between her' : 'Between him');
   }
 
-  // ----------------------------- Level Data ---------------------------------
+  // ----------------------------- Level Data (Single-Screen 1280x720) --------
   const LEVELS = [
     {
       id: 0,
@@ -88,44 +90,42 @@
       name: 'Sunlit Shallows',
       actLabel: 'LEVEL 1 OF 3',
       biome: 'dawn',
-      worldW: 2140,
-      worldH: 760,
-      maxEnergy: 135,
-      starThresholds: [1, 30, 55], // remaining Aether for 1/2/3 stars
+      worldW: WORLD_W,
+      worldH: WORLD_H,
+      maxEnergy: 120,
+      starThresholds: [1, 30, 55],
       story:
         'At first light, Lyra leaves the Dawn Watchtower with her master’s Lumen Staff. ' +
-        'Between her and the Meadow Beacon yawn empty sky-gaps—yet drifting Echo Stones ' +
-        'wait silently between the clouds, ready to shorten every spell.',
+        'Between her and the Meadow Beacon yawn dangerous sky-gaps—use the drifting Echo Stones ' +
+        'to shorten every spell and conserve your Aether.',
       completionStory:
         'Golden fire blossoms atop the Meadow Beacon! A warm tremor ripples across the ' +
         'cloud sea, revealing the mist-shrouded ruins of the ancient Causeway ahead.',
       mechanics: [
         { label: '✦ Drag to Weave Bridges', kind: '' },
         { label: '◇ Echo Stones Save Aether', kind: 'gold' },
-        { label: '◆ Shards Restore Energy', kind: '' },
+        { label: '◆ 3 Shards (+16 Each)', kind: '' },
       ],
-      spawn: { x: 130, y: 456 },
+      spawn: { x: 108, y: 456 },
       platforms: [
-        // Start Island
-        { id: 'l1_i1', type: 'island', x: 50, y: 500, w: 260, h: 210, rune: true, waterfall: true, arch: true, trees: 2 },
-        // Echo Stone 1A
-        { id: 'l1_s1', type: 'stone', x: 520, y: 468, w: 78, h: 30 },
-        // Island 2
-        { id: 'l1_i2', type: 'island', x: 740, y: 470, w: 220, h: 230, rune: true, trees: 1, crystal: true },
-        // Echo Stone 2A
-        { id: 'l1_s2', type: 'stone', x: 1100, y: 416, w: 78, h: 30 },
-        // Island 3
-        { id: 'l1_i3', type: 'island', x: 1360, y: 430, w: 200, h: 240, rune: true, waterfall: true, trees: 1 },
-        // Goal Island
-        { id: 'l1_goal', type: 'island', x: 1800, y: 380, w: 250, h: 270, rune: true, isGoal: true, trees: 2, crystal: true },
+        // Start Platform
+        { id: 'l1_i1', type: 'island', x: 42, y: 500, w: 175, h: 145, rune: true, waterfall: true, arch: true, isStart: true },
+        // Echo Stone 1
+        { id: 'l1_s1', type: 'stone', x: 412, y: 472, w: 72, h: 28 },
+        // Mid Island
+        { id: 'l1_i2', type: 'island', x: 576, y: 468, w: 148, h: 165, rune: true, trees: 1, crystal: true, waystone: true },
+        // Echo Stone 2
+        { id: 'l1_s2', type: 'stone', x: 916, y: 416, w: 68, h: 28 },
+        // Destination Platform
+        { id: 'l1_goal', type: 'island', x: 1068, y: 400, w: 170, h: 215, rune: true, isGoal: true, trees: 1, crystal: true },
       ],
       shards: [
-        { x: 418, y: 418, value: 18 },
-        { x: 1139, y: 356, value: 18 },
-        { x: 1680, y: 342, value: 18 },
+        { x: 315, y: 440, value: 16 },
+        { x: 650, y: 396, value: 16 },
+        { x: 1026, y: 355, value: 16 },
       ],
       rifts: [],
-      goal: { x: 1935, y: 380 },
+      goal: { x: 1160, y: 400 },
     },
     {
       id: 1,
@@ -133,53 +133,44 @@
       name: 'Whispering Mist Ruins',
       actLabel: 'LEVEL 2 OF 3',
       biome: 'mist',
-      worldW: 2700,
-      worldH: 800,
-      maxEnergy: 130,
+      worldW: WORLD_W,
+      worldH: WORLD_H,
+      maxEnergy: 112,
       starThresholds: [1, 25, 45],
       story:
-        'Below the sunlit rim lie the Whispering Mist Ruins—remnants of the shattered Causeway. ' +
-        'Ancient Drift Platforms still glide along invisible currents, while cracked Fragile ' +
-        'Sigils shatter moments after feeling a footstep. Trust timing as much as magic.',
+        'Deep in the Whispering Mist Ruins, Drift Platforms glide along ancient currents while ' +
+        'cracked Fragile Sigils crumble moments after a footstep. Time your crossing cleanly ' +
+        'and weave only the bridges you truly need.',
       completionStory:
         'Jade lanterns flare through the fog as the Mist Sanctum reawakens. High above, ' +
         'the starlit silhouette of the Celestial Spire pierces the swirling aurora.',
       mechanics: [
-        { label: '⇄ Drift Platforms (0 Aether)', kind: 'gold' },
+        { label: '⇄ Drift Platform (0 Aether)', kind: 'gold' },
         { label: '⚡ Fragile Sigils Crumble', kind: 'warn' },
-        { label: '◆ 4 Mist Shards (+18)', kind: '' },
+        { label: '◆ 3 Mist Shards (+16)', kind: '' },
       ],
-      spawn: { x: 120, y: 476 },
+      spawn: { x: 98, y: 476 },
       platforms: [
-        // Island 1
-        { id: 'l2_i1', type: 'island', x: 50, y: 520, w: 240, h: 220, rune: true, arch: true, trees: 1 },
-        // Drift 1 (Horizontal across Gap 1)
-        { id: 'l2_d1', type: 'drift', x: 350, y: 495, w: 98, h: 26, axis: 'x', amp: 85, speed: 0.95, phase: 0 },
-        // Island 2
-        { id: 'l2_i2', type: 'island', x: 620, y: 480, w: 180, h: 260, rune: true, waterfall: true, crystal: true },
-        // Fragile 1
-        { id: 'l2_f1', type: 'fragile', x: 990, y: 445, w: 92, h: 24 },
-        // Fragile 2
-        { id: 'l2_f2', type: 'fragile', x: 1180, y: 422, w: 88, h: 24 },
-        // Island 3 (Waystone)
-        { id: 'l2_i3', type: 'island', x: 1370, y: 422, w: 180, h: 280, rune: true, trees: 1, waystone: true },
-        // Drift 2 (Vertical elevator)
-        { id: 'l2_d2', type: 'drift', x: 1640, y: 360, w: 92, h: 26, axis: 'y', amp: 88, speed: 0.95, phase: 0.8 },
-        // Echo Stone 2
-        { id: 'l2_s2', type: 'stone', x: 1835, y: 300, w: 74, h: 30 },
-        // Fragile 3
-        { id: 'l2_f3', type: 'fragile', x: 2115, y: 325, w: 84, h: 24 },
-        // Goal Island
-        { id: 'l2_goal', type: 'island', x: 2385, y: 315, w: 235, h: 320, rune: true, isGoal: true, waterfall: true, crystal: true },
+        // Start Platform
+        { id: 'l2_i1', type: 'island', x: 42, y: 520, w: 154, h: 135, rune: true, arch: true, isStart: true },
+        // Drift 1 (Horizontal)
+        { id: 'l2_d1', type: 'drift', x: 248, y: 500, w: 74, h: 24, axis: 'x', amp: 48, speed: 1.05, phase: 0 },
+        // Mid Island
+        { id: 'l2_i2', type: 'island', x: 415, y: 480, w: 120, h: 165, rune: true, waterfall: true, crystal: true, waystone: true },
+        // Fragile Sigil 1
+        { id: 'l2_f1', type: 'fragile', x: 720, y: 450, w: 68, h: 22 },
+        // Fragile Sigil 2
+        { id: 'l2_f2', type: 'fragile', x: 868, y: 422, w: 66, h: 22 },
+        // Destination Platform
+        { id: 'l2_goal', type: 'island', x: 1090, y: 320, w: 150, h: 290, rune: true, isGoal: true, waterfall: true, crystal: true },
       ],
       shards: [
-        { x: 480, y: 420, value: 18 },
-        { x: 1224, y: 358, value: 18 },
-        { x: 1755, y: 248, value: 18 },
-        { x: 2288, y: 260, value: 18 },
+        { x: 315, y: 432, value: 16 },
+        { x: 628, y: 396, value: 16 },
+        { x: 901, y: 362, value: 16 },
       ],
       rifts: [],
-      goal: { x: 2515, y: 315 },
+      goal: { x: 1170, y: 320 },
     },
     {
       id: 2,
@@ -187,63 +178,49 @@
       name: 'Celestial Spire',
       actLabel: 'LEVEL 3 OF 3',
       biome: 'aurora',
-      worldW: 2860,
-      worldH: 860,
-      maxEnergy: 140,
-      starThresholds: [1, 25, 45],
+      worldW: WORLD_W,
+      worldH: WORLD_H,
+      maxEnergy: 98,
+      starThresholds: [1, 24, 42],
       story:
-        'At the edge of the stars, Shadow Rifts fracture the open air and sever careless ' +
-        'magic. Only ancient Arcane Boost Pads, fearless leaps beneath the void, and ' +
-        'razor-sharp bridgecraft can carry Lyra to the Heart Crystal.',
+        'At the edge of the stars, Shadow Rifts fracture the air and sever careless bridges. ' +
+        'Use the Arcane Boost Pad to soar over the void, glide beneath the rift, and carry ' +
+        'your hero to the Heart Crystal with razor-sharp Aether mastery.',
       completionStory:
         'The Heart Crystal blazes across the heavens! Ribbons of pure Aether reweave the ' +
         'Great Causeway, uniting every floating island of Aethelgard once more.',
       mechanics: [
-        { label: '▲ Arcane Boost Pads', kind: 'gold' },
+        { label: '▲ Arcane Boost Pad', kind: 'gold' },
         { label: '◉ Shadow Rifts Block Bridges', kind: 'warn' },
-        { label: '◆ 4 Starlight Shards (+20)', kind: '' },
+        { label: '◆ 3 Starlight Shards (+18)', kind: '' },
       ],
-      spawn: { x: 115, y: 576 },
+      spawn: { x: 88, y: 504 },
       platforms: [
-        // Island 1 (Aurora Terrace)
-        { id: 'l3_i1', type: 'island', x: 50, y: 620, w: 240, h: 240, rune: true, arch: true, crystal: true },
-        // Boost Pad 1 on Island 1
-        { id: 'l3_b1', type: 'boost', x: 226, y: 608, w: 50, h: 12 },
-        // Echo Stone 1 (High above Rift 1)
-        { id: 'l3_s1', type: 'stone', x: 408, y: 425, w: 82, h: 30 },
-        // Island 2
-        { id: 'l3_i2', type: 'island', x: 700, y: 470, w: 180, h: 310, rune: true, waterfall: true },
+        // Start Platform
+        { id: 'l3_i1', type: 'island', x: 42, y: 548, w: 162, h: 125, rune: true, arch: true, crystal: true, isStart: true },
+        // Boost Pad 1 on Start Platform
+        { id: 'l3_b1', type: 'boost', x: 148, y: 536, w: 46, h: 12 },
+        // Echo Stone 1 (Boost landing above Rift 1)
+        { id: 'l3_s1', type: 'stone', x: 342, y: 385, w: 80, h: 28 },
+        // Mid Island
+        { id: 'l3_i2', type: 'island', x: 592, y: 465, w: 126, h: 185, rune: true, waystone: true, crystal: true, waterfall: true },
         // Drift 1 (Horizontal beneath Rift 2)
-        { id: 'l3_d1', type: 'drift', x: 975, y: 470, w: 94, h: 26, axis: 'x', amp: 105, speed: 1.04, phase: 0.4 },
-        // Fragile 1
-        { id: 'l3_f1', type: 'fragile', x: 1310, y: 465, w: 86, h: 24 },
-        // Island 3 (Spire Waystone)
-        { id: 'l3_i3', type: 'island', x: 1590, y: 520, w: 190, h: 300, rune: true, waystone: true, crystal: true },
-        // Boost Pad 2 on Island 3
-        { id: 'l3_b2', type: 'boost', x: 1716, y: 508, w: 50, h: 12 },
-        // Echo Stone 2
-        { id: 'l3_s2', type: 'stone', x: 1855, y: 325, w: 92, h: 30 },
-        // Fragile 2 (Low route beneath Rift 3)
-        { id: 'l3_f2', type: 'fragile', x: 2055, y: 448, w: 86, h: 24 },
-        // Echo Stone 3
-        { id: 'l3_s3', type: 'stone', x: 2250, y: 416, w: 78, h: 30 },
-        // Boost Pad 3 on Echo Stone 3
-        { id: 'l3_b3', type: 'boost', x: 2264, y: 404, w: 50, h: 12 },
-        // Goal Island (Heart Crystal Spire)
-        { id: 'l3_goal', type: 'island', x: 2550, y: 260, w: 245, h: 420, rune: true, isGoal: true, crystal: true, waterfall: true },
+        { id: 'l3_d1', type: 'drift', x: 750, y: 472, w: 72, h: 24, axis: 'x', amp: 38, speed: 1.08, phase: 0.4 },
+        // Fragile Sigil 1
+        { id: 'l3_f1', type: 'fragile', x: 922, y: 452, w: 68, h: 22 },
+        // Destination Platform (Heart Crystal Spire)
+        { id: 'l3_goal', type: 'island', x: 1090, y: 355, w: 150, h: 270, rune: true, isGoal: true, crystal: true, waterfall: true },
       ],
       shards: [
-        { x: 449, y: 362, value: 20 },
-        { x: 1102, y: 408, value: 20 },
-        { x: 1909, y: 262, value: 20 },
-        { x: 2425, y: 215, value: 20 },
+        { x: 382, y: 326, value: 18 },
+        { x: 832, y: 412, value: 18 },
+        { x: 1042, y: 345, value: 18 },
       ],
       rifts: [
-        { x: 445, y: 565, r: 54 },
-        { x: 1095, y: 350, r: 48 },
-        { x: 2095, y: 322, r: 52 },
+        { x: 300, y: 498, r: 44 },
+        { x: 832, y: 342, r: 42 },
       ],
-      goal: { x: 2678, y: 260 },
+      goal: { x: 1170, y: 355 },
     },
   ];
 
@@ -783,7 +760,7 @@
     hudShards.textContent = `${got}/${shards.length}`;
   }
 
-  // ----------------------------- Coordinate Mapping -------------------------
+  // ----------------------------- Coordinate Mapping (Single-Screen Fit) -----
   function resizeCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = window.innerWidth;
@@ -793,21 +770,22 @@
     canvas.style.width = `${cw}px`;
     canvas.style.height = `${ch}px`;
 
-    view.scale = ch / LOGICAL_H;
-    view.h = LOGICAL_H;
-    view.w = cw / view.scale;
+    // Full-bleed sky dimensions + exact single-screen world fit
+    view.canvasW = cw;
+    view.canvasH = ch;
+    view.fitScale = Math.min(cw / WORLD_W, ch / WORLD_H);
+    view.offsetX = (cw - WORLD_W * view.fitScale) / 2;
+    view.offsetY = (ch - WORLD_H * view.fitScale) / 2;
+    view.scale = view.fitScale;
+    view.w = WORLD_W;
+    view.h = WORLD_H;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   function screenToWorld(sx, sy) {
-    const zoom = cam.zoom;
-    const lx = sx / view.scale;
-    const ly = sy / view.scale;
-    const cx = view.w / 2;
-    const cy = view.h / 2;
     return {
-      x: (lx - cx) / zoom + cam.x + cx,
-      y: (ly - cy) / zoom + cam.y + cy,
+      x: (sx - view.offsetX) / view.fitScale,
+      y: (sy - view.offsetY) / view.fitScale,
     };
   }
 
@@ -1302,41 +1280,11 @@
     }
   }
 
-  function updateCamera(dt) {
-    if (mode === 'home' || mode === 'instructions' || mode === 'exit' || mode === 'title') {
-      cam.zoom = 1;
-      const panSpeed = mode === 'home' ? 0.11 : 0.14;
-      cam.x = (Math.sin(time * panSpeed) * 0.5 + 0.5) * Math.max(0, levelDef.worldW - view.w);
-      cam.y = Math.max(0, levelDef.worldH - view.h) * 0.5;
-      return;
-    }
-
-    if (overviewMode) {
-      const fitX = (view.w - 40) / levelDef.worldW;
-      const fitY = (view.h - 110) / levelDef.worldH;
-      const targetZoom = Math.min(1, Math.min(fitX, fitY));
-      const targetX = levelDef.worldW / 2 - view.w / 2;
-      const targetY = levelDef.worldH / 2 - view.h / 2 - 8;
-      cam.zoom = lerp(cam.zoom, targetZoom, Math.min(1, dt * 6));
-      cam.x = lerp(cam.x, targetX, Math.min(1, dt * 6));
-      cam.y = lerp(cam.y, targetY, Math.min(1, dt * 6));
-      return;
-    }
-
-    cam.zoom = lerp(cam.zoom, 1, Math.min(1, dt * 7));
-    const leadX = player.facing * 90 + (pointer.dragging ? (pointer.endX - player.x) * 0.22 : 0);
-    const targetX = clamp(
-      player.x + player.w / 2 + leadX - view.w / 2,
-      0,
-      Math.max(0, levelDef.worldW - view.w)
-    );
-    const targetY = clamp(
-      player.y - view.h * 0.56,
-      0,
-      Math.max(0, levelDef.worldH - view.h)
-    );
-    cam.x = lerp(cam.x, targetX, Math.min(1, dt * 5.2));
-    cam.y = lerp(cam.y, targetY, Math.min(1, dt * 4.5));
+  function updateCamera(_dt) {
+    // Single-screen environment: all objects remain centered and visible
+    cam.zoom = 1;
+    cam.x = 0;
+    cam.y = 0;
   }
 
   function updateAmbient(dt) {
@@ -1398,12 +1346,15 @@
 
   // ----------------------------- Rendering ----------------------------------
   function drawSkyAndBackdrop() {
-    const grad = ctx.createLinearGradient(0, 0, 0, view.h);
+    const cw = view.canvasW || view.w;
+    const ch = view.canvasH || view.h;
+
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
     grad.addColorStop(0, biome.skyTop);
     grad.addColorStop(0.55, biome.skyMid);
     grad.addColorStop(1, biome.skyBot);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, view.w, view.h);
+    ctx.fillRect(0, 0, cw, ch);
 
     // Stars
     if (biome.starsAlpha > 0) {
@@ -1411,15 +1362,15 @@
         const tw = 0.5 + 0.5 * Math.sin(time * 2.2 + s.twinkle);
         ctx.fillStyle = `rgba(255, 255, 245, ${biome.starsAlpha * (0.35 + 0.65 * tw)})`;
         ctx.beginPath();
-        ctx.arc(s.x * view.w, s.y * view.h, s.r, 0, Math.PI * 2);
+        ctx.arc(s.x * cw, s.y * ch, s.r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
     // Celestial disc (sun / moon)
-    const celX = view.w * 0.78;
-    const celY = levelDef.biome === 'dawn' ? view.h * 0.28 : view.h * 0.22;
-    const celGlow = ctx.createRadialGradient(celX, celY, 18, celX, celY, 170);
+    const celX = cw * 0.78;
+    const celY = levelDef.biome === 'dawn' ? ch * 0.28 : ch * 0.22;
+    const celGlow = ctx.createRadialGradient(celX, celY, 18, celX, celY, 175);
     if (levelDef.biome === 'dawn') {
       celGlow.addColorStop(0, 'rgba(255, 248, 210, 0.95)');
       celGlow.addColorStop(0.32, 'rgba(255, 214, 130, 0.42)');
@@ -1435,7 +1386,7 @@
     }
     ctx.fillStyle = celGlow;
     ctx.beginPath();
-    ctx.arc(celX, celY, 170, 0, Math.PI * 2);
+    ctx.arc(celX, celY, 175, 0, Math.PI * 2);
     ctx.fill();
 
     // Aurora ribbons for Level 3
@@ -1443,16 +1394,16 @@
       ctx.save();
       for (let band = 0; band < 2; band++) {
         ctx.beginPath();
-        const baseY = 120 + band * 75;
+        const baseY = ch * 0.16 + band * 75;
         ctx.moveTo(0, baseY);
-        for (let x = 0; x <= view.w; x += 60) {
+        for (let x = 0; x <= cw; x += 60) {
           const wave = Math.sin(x * 0.005 + time * 0.5 + band * 2.1) * 34;
           ctx.lineTo(x, baseY + wave);
         }
-        ctx.lineTo(view.w, baseY + 130);
-        ctx.lineTo(0, baseY + 130);
+        ctx.lineTo(cw, baseY + 140);
+        ctx.lineTo(0, baseY + 140);
         ctx.closePath();
-        const ag = ctx.createLinearGradient(0, baseY - 30, 0, baseY + 130);
+        const ag = ctx.createLinearGradient(0, baseY - 30, 0, baseY + 140);
         if (band === 0) {
           ag.addColorStop(0, 'rgba(85, 255, 215, 0)');
           ag.addColorStop(0.45, 'rgba(85, 255, 215, 0.16)');
@@ -1468,25 +1419,24 @@
       ctx.restore();
     }
 
-    // Parallax silhouette floating islands
-    drawParallaxIslands(0.14, biome.farIsland, 180, [
-      { x: 180, y: 310, w: 150, h: 120 },
-      { x: 560, y: 260, w: 220, h: 170 },
-      { x: 1020, y: 340, w: 170, h: 135 },
-      { x: 1380, y: 245, w: 240, h: 190 },
+    // Distant silhouette floating islands drifting subtly in parallax
+    drawParallaxIslands(0.1, biome.farIsland, 0, [
+      { x: cw * 0.12, y: ch * 0.36, w: 140, h: 112 },
+      { x: cw * 0.43, y: ch * 0.28, w: 205, h: 155 },
+      { x: cw * 0.78, y: ch * 0.38, w: 160, h: 125 },
     ]);
-    drawParallaxIslands(0.28, biome.midIsland, 0, [
-      { x: 310, y: 420, w: 110, h: 90 },
-      { x: 820, y: 390, w: 145, h: 115 },
-      { x: 1260, y: 430, w: 125, h: 100 },
+    drawParallaxIslands(0.18, biome.midIsland, 0, [
+      { x: cw * 0.24, y: ch * 0.56, w: 105, h: 82 },
+      { x: cw * 0.64, y: ch * 0.52, w: 135, h: 105 },
     ]);
 
-    // Soft far cloud sea along bottom
-    const cloudGrad = ctx.createLinearGradient(0, view.h - 165, 0, view.h);
+    // Soft far cloud sea along bottom (marks the dangerous abyss below the islands)
+    const cloudGrad = ctx.createLinearGradient(0, ch - 150, 0, ch);
     cloudGrad.addColorStop(0, 'rgba(255,255,255,0)');
+    cloudGrad.addColorStop(0.75, biome.cloudShade);
     cloudGrad.addColorStop(1, biome.cloudLight);
     ctx.fillStyle = cloudGrad;
-    ctx.fillRect(0, view.h - 165, view.w, 165);
+    ctx.fillRect(0, ch - 150, cw, 150);
   }
 
   function drawParallaxIslands(factor, color, _offset, list) {
@@ -1847,6 +1797,30 @@
       ctx.fill();
     }
 
+    // Distinct Starting Platform Rune & Label
+    if (p.isStart) {
+      const sx = p.x + p.w * 0.48;
+      ctx.fillStyle = 'rgba(91, 233, 255, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(sx, p.y + 1, 28, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle floating START pill
+      const ly = p.y - 68 + Math.sin(time * 2.4) * 3;
+      ctx.font = '700 10px Inter, sans-serif';
+      const tw = 56;
+      ctx.fillStyle = 'rgba(10, 22, 42, 0.72)';
+      ctx.strokeStyle = 'rgba(91, 233, 255, 0.55)';
+      ctx.lineWidth = 1.2;
+      roundRect(sx - tw / 2, ly - 10, tw, 19, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#aef7ff';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('START', sx, ly - 0.5);
+    }
+
     ctx.restore();
   }
 
@@ -1857,12 +1831,12 @@
 
     ctx.save();
     // Vertical sky beam
-    const beam = ctx.createLinearGradient(gx, gy - 420, gx, gy);
+    const beam = ctx.createLinearGradient(gx, gy - 310, gx, gy);
     beam.addColorStop(0, 'rgba(255, 224, 140, 0)');
     beam.addColorStop(0.55, `rgba(140, 244, 255, ${0.14 * pulse})`);
     beam.addColorStop(1, `rgba(255, 224, 140, ${0.32 * pulse})`);
     ctx.fillStyle = beam;
-    ctx.fillRect(gx - 28, gy - 420, 56, 420);
+    ctx.fillRect(gx - 28, gy - 310, 56, 310);
 
     // Pedestal altar
     ctx.fillStyle = biome.stoneTop;
@@ -1893,6 +1867,22 @@
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    // Distinct Destination GOAL / HEART CRYSTAL pill
+    const label = levelIndex === LEVELS.length - 1 ? 'CRYSTAL' : 'GOAL';
+    const ly = cy - 36;
+    const tw = label.length * 7.6 + 20;
+    ctx.font = '700 10px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(18, 22, 42, 0.78)';
+    ctx.strokeStyle = 'rgba(255, 212, 121, 0.75)';
+    ctx.lineWidth = 1.2;
+    roundRect(gx - tw / 2, ly - 10, tw, 19, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffe9a8';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, gx, ly - 0.5);
 
     // Orbiting spark
     const ox = gx + Math.cos(time * 3.2) * 26;
@@ -2608,10 +2598,29 @@
     ctx.closePath();
   }
 
-  function render() {
+  function drawDangerAbyss() {
+    // Subtle shimmering danger mist wisps across gaps along bottom edge
     ctx.save();
-    ctx.scale(view.scale, view.scale);
+    for (let i = 0; i < 6; i++) {
+      const wx = 180 + i * 195 + Math.sin(time * 0.9 + i * 1.4) * 24;
+      const wy = WORLD_H - 18 + Math.cos(time * 1.2 + i) * 6;
+      const g = ctx.createRadialGradient(wx, wy, 4, wx, wy, 68);
+      g.addColorStop(0, levelDef.biome === 'aurora' ? 'rgba(255, 95, 175, 0.22)' : 'rgba(255, 165, 120, 0.16)');
+      g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(wx, wy, 82, 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
+  function render() {
+    const cw = view.canvasW || view.w;
+    const ch = view.canvasH || view.h;
+
+    ctx.save();
+    // Full-viewport fantasy sky backdrop (edge-to-edge on any screen size)
     drawSkyAndBackdrop();
 
     // Shooting stars across the upper sky
@@ -2639,7 +2648,7 @@
     // Subtle rotating arcane compass rings behind the Home Screen title
     if (mode === 'home') {
       ctx.save();
-      ctx.translate(view.w / 2, view.h * 0.44);
+      ctx.translate(cw / 2, ch * 0.44);
       ctx.strokeStyle = 'rgba(255, 232, 165, 0.14)';
       ctx.lineWidth = 1.6;
       ctx.beginPath();
@@ -2664,18 +2673,15 @@
       ctx.restore();
     }
 
-    // Camera transform (supports zoom overview + subtle screen shake)
+    // Single-screen world transform: fits ENTIRE 1280x720 level cleanly inside canvas
     const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
     const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
-    const cx = view.w / 2;
-    const cy = view.h / 2;
-
     ctx.save();
-    ctx.translate(cx + shakeX, cy + shakeY);
-    ctx.scale(cam.zoom, cam.zoom);
-    ctx.translate(-cam.x - cx, -cam.y - cy);
+    ctx.translate(view.offsetX + shakeX, view.offsetY + shakeY);
+    ctx.scale(view.fitScale, view.fitScale);
 
     drawWorldClouds();
+    drawDangerAbyss();
 
     for (const p of platforms) drawPlatform(p);
     drawGoalBeacon();
@@ -2687,14 +2693,23 @@
     // Scenic self-weaving Magic Bridge shimmer on the Home / Menu screens
     if (mode === 'home' || mode === 'instructions' || mode === 'exit' || mode === 'title') {
       const shimmerBridge = {
-        x1: 306,
+        x1: 215,
         y1: 500,
-        x2: 522,
-        y2: 468,
-        length: 218,
+        x2: 414,
+        y2: 472,
+        length: 201,
+        createdAt: -10,
+      };
+      const shimmerBridge2 = {
+        x1: 722,
+        y1: 468,
+        x2: 918,
+        y2: 416,
+        length: 203,
         createdAt: -10,
       };
       drawBridge(shimmerBridge, false);
+      drawBridge(shimmerBridge2, false);
 
       // Rising glowing sky lanterns across the archipelago
       for (const l of lanterns) {
