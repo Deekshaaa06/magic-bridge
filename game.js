@@ -146,13 +146,13 @@
       biome: 'mist',
       worldW: WORLD_W,
       worldH: WORLD_H,
-      maxEnergy: 112,
+      maxEnergy: 96,
       starThresholds: [1, 25, 45],
       timeLimit: 90,
       story:
         'Enter the Shifting Stage, where rune platforms slide across mist currents and changed ' +
         'spacing alters every bridge. Watch one complete movement cycle, choose a safe crossing ' +
-        'moment, and place bridges only where the geometry opens a reliable route.',
+        'moment, and avoid the moving saws and pulse orbs. Multiple gaps require careful Aether planning.',
       completionStory:
         'The Shifting Stage settles into perfect balance. Your timing and bridge judgment unlock ' +
         'the path toward the Celestial Spire.',
@@ -161,6 +161,7 @@
         { label: '✦ Place Bridges at Safe Width', kind: '' },
         { label: '⚡ Time Fragile Platforms', kind: 'warn' },
         { label: '◷ 90 Second Countdown', kind: 'warn' },
+        { label: '◆ Avoid Moving Saws and Orbs', kind: 'warn' },
       ],
       spawn: { x: 98, y: 476 },
       platforms: [
@@ -169,15 +170,26 @@
         // Horizontal shifting platform
         { id: 'l2_d1', type: 'drift', x: 248, y: 500, w: 74, h: 24, axis: 'x', amp: 56, speed: 0.82, phase: 0 },
         // Mid Island
-        { id: 'l2_i2', type: 'island', x: 415, y: 480, w: 120, h: 165, rune: true, waterfall: true, crystal: true, waystone: true },
+        { id: 'l2_i2', type: 'island', x: 415, y: 480, w: 118, h: 165, rune: true, waterfall: true, crystal: true, waystone: true },
         // Vertical shifting platform
         { id: 'l2_d2', type: 'drift', x: 585, y: 452, w: 78, h: 24, axis: 'y', amp: 58, speed: 0.72, phase: 1.1 },
+        // Short static bridge anchor
+        { id: 'l2_s1', type: 'stone', x: 682, y: 430, w: 54, h: 28 },
         // Fragile Sigil 1
         { id: 'l2_f1', type: 'fragile', x: 720, y: 450, w: 68, h: 22 },
+        // Wide crossing relay
+        { id: 'l2_s2', type: 'stone', x: 806, y: 438, w: 48, h: 28 },
         // Fragile Sigil 2
         { id: 'l2_f2', type: 'fragile', x: 868, y: 422, w: 66, h: 22 },
+        // Final short relay
+        { id: 'l2_s3', type: 'stone', x: 1002, y: 404, w: 52, h: 28 },
         // Destination Platform
         { id: 'l2_goal', type: 'island', x: 1090, y: 320, w: 150, h: 290, rune: true, isGoal: true, waterfall: true, crystal: true },
+      ],
+      obstacles: [
+        { id: 'l2_o1', kind: 'saw', x: 344, y: 458, w: 34, h: 34, axis: 'y', baseX: 344, baseY: 458, amp: 46, speed: 1.25, phase: 0.2 },
+        { id: 'l2_o2', kind: 'orb', x: 635, y: 420, w: 30, h: 30, axis: 'x', baseX: 635, baseY: 420, amp: 38, speed: 1.05, phase: 1.4 },
+        { id: 'l2_o3', kind: 'saw', x: 920, y: 404, w: 36, h: 36, axis: 'y', baseX: 920, baseY: 404, amp: 54, speed: 1.18, phase: 2.2 },
       ],
       shards: [
         { x: 300, y: 445, value: 18 },
@@ -473,6 +485,7 @@
   let bridges = [];
   let shards = [];
   let rifts = [];
+  let movingObstacles = [];
   let particles = [];
   let magicRings = [];
   let clouds = [];
@@ -723,6 +736,14 @@
     }));
 
     rifts = levelDef.rifts.map((r) => ({ ...r, phase: Math.random() * Math.PI * 2 }));
+    movingObstacles = (levelDef.obstacles || []).map((o) => ({
+      ...o,
+      baseX: o.baseX ?? o.x,
+      baseY: o.baseY ?? o.y,
+      dx: 0,
+      dy: 0,
+      hitCooldown: 0,
+    }));
 
     bridges = [];
     particles = [];
@@ -804,11 +825,11 @@
       trainingGuide.innerHTML = `
         <div class="training-guide-title">SHIFTING STAGE CHALLENGE</div>
         <div class="training-guide-row">
-          <span><b>1</b> Watch both moving platforms complete a cycle</span>
-          <span><b>2</b> Time jumps onto the changing positions</span>
-          <span><b>3</b> Cast shorter bridges across the smallest safe gaps</span>
+          <span><b>1</b> Study the platforms and moving hazards</span>
+          <span><b>2</b> Choose the shortest safe gap for each bridge</span>
+          <span><b>3</b> Avoid saws and orbs before the 90-second limit</span>
         </div>
-        <div class="training-guide-energy">Countdown: 90 seconds. Moving platforms earn 0 Aether. Fragile platforms crumble after landing; cross immediately.</div>`;
+        <div class="training-guide-energy">Limited Aether is 96. Drift platforms cost 0; moving hazards knock you back. Fragile platforms crumble after landing.</div>`;
     }
   }
 
@@ -1230,6 +1251,24 @@
   }
 
   // ----------------------------- Physics & Update ---------------------------
+  function updateMovingObstacles(dt) {
+    for (const obstacle of movingObstacles) {
+      const oldX = obstacle.x;
+      const oldY = obstacle.y;
+      const wave = Math.sin(time * obstacle.speed + obstacle.phase);
+
+      if (obstacle.axis === 'x') {
+        obstacle.x = obstacle.baseX + wave * obstacle.amp;
+      } else {
+        obstacle.y = obstacle.baseY + wave * obstacle.amp;
+      }
+
+      obstacle.dx = obstacle.x - oldX;
+      obstacle.dy = obstacle.y - oldY;
+      obstacle.hitCooldown = Math.max(0, obstacle.hitCooldown - dt);
+    }
+  }
+
   function updatePlatforms(dt) {
     for (const p of platforms) {
       const oldX = p.x;
@@ -1583,6 +1622,33 @@
       }
     }
 
+    // Moving obstacles knock the player back and briefly grant invulnerability.
+    if (player.invulnTimer <= 0) {
+      for (const obstacle of movingObstacles) {
+        if (obstacle.hitCooldown > 0) continue;
+        const obstacleBounds = {
+          x: obstacle.x,
+          y: obstacle.y,
+          w: obstacle.w,
+          h: obstacle.h,
+        };
+        if (boxesOverlap(getPlayerBounds(), obstacleBounds)) {
+          const cx = obstacle.x + obstacle.w / 2;
+          const cy = obstacle.y + obstacle.h / 2;
+          const ang = Math.atan2(py - cy, px - cx);
+          player.vx = Math.cos(ang) * 285;
+          player.vy = -330;
+          player.invulnTimer = 0.72;
+          obstacle.hitCooldown = 0.72;
+          screenShake = Math.max(screenShake, 8);
+          sfx.playDeny();
+          spawnParticles(px, py, 14, '#ff9bd5', { speed: 175, life: 0.48, gravity: 55, size: 4 });
+          showToast('Moving obstacle! Time your crossing', 1.4);
+          break;
+        }
+      }
+    }
+
     // 5. Cloak trail
     cloakTrail.unshift({ x: player.x + player.w / 2 - player.facing * 4, y: player.y + 18 });
     if (cloakTrail.length > 10) cloakTrail.pop();
@@ -1883,6 +1949,60 @@
       ctx.fill();
       ctx.restore();
     }
+  }
+
+  function drawMovingObstacle(obstacle) {
+    ctx.save();
+    ctx.translate(obstacle.x + obstacle.w / 2, obstacle.y + obstacle.h / 2);
+
+    const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, obstacle.w * 0.9);
+    glow.addColorStop(0, 'rgba(255, 180, 220, 0.9)');
+    glow.addColorStop(0.45, 'rgba(255, 92, 160, 0.48)');
+    glow.addColorStop(1, 'rgba(255, 92, 160, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, obstacle.w * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (obstacle.kind === 'saw') {
+      ctx.rotate(time * 2.8);
+      ctx.fillStyle = '#7e315e';
+      ctx.strokeStyle = '#ff9bd5';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const teeth = 12;
+      for (let i = 0; i < teeth * 2; i++) {
+        const angle = (i * Math.PI) / teeth;
+        const radius = i % 2 === 0 ? obstacle.w * 0.48 : obstacle.w * 0.28;
+        const px = Math.cos(angle) * radius;
+        const py = Math.sin(angle) * radius;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffd3eb';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      const pulse = 1 + 0.12 * Math.sin(time * 5 + obstacle.phase);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = '#5d2c78';
+      ctx.strokeStyle = '#d998ff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, obstacle.w * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff0ff';
+      ctx.beginPath();
+      ctx.arc(-4, -5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
   }
 
   function drawPlatform(p) {
@@ -3159,6 +3279,7 @@
     drawDangerAbyss();
 
     for (const p of platforms) drawPlatform(p);
+    for (const obstacle of movingObstacles) drawMovingObstacle(obstacle);
     drawGoalBeacon();
     drawRifts();
     drawShards();
@@ -3298,6 +3419,7 @@
     }
 
     updatePlatforms(dt);
+    updateMovingObstacles(dt);
     if (mode === 'playing') {
       updatePlayer(dt);
     }
