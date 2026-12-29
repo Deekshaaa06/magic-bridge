@@ -743,6 +743,24 @@ html, body {
   width: min(460px, 100%) !important;
 }
 
+.pause-card {
+  width: min(440px, 100%) !important;
+  text-align: center;
+}
+
+.lvl-pill.locked {
+  opacity: 0.48;
+  cursor: not-allowed;
+  filter: grayscale(0.55);
+  border-style: dashed;
+}
+
+.lvl-pill.locked:hover {
+  transform: none;
+  border-color: rgba(145, 224, 255, 0.22);
+  box-shadow: none;
+}
+
 /* Overlays */
 .overlay {
   position: absolute;

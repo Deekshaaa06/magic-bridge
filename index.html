@@ -56,6 +56,9 @@
       </div>
 
       <div class="hud-right">
+        <button id="btnPause" class="hud-btn" title="Pause Game (Esc)">
+          <span>Ⅱ</span> Pause
+        </button>
         <button id="btnOverview" class="hud-btn hidden" title="Single-Screen View">
           <span>◈</span> Map
         </button>
@@ -164,6 +167,19 @@
 
         <div class="modal-actions">
           <button type="button" id="btnCloseInstructions" class="primary-btn">Back to Home</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pauseOverlay" class="overlay hidden">
+      <div class="story-card pause-card">
+        <div class="eyebrow">GAME PAUSED</div>
+        <h2 id="pauseTitle">Adventure Suspended</h2>
+        <p id="pauseText">The countdown and bridge stability timer are paused.</p>
+        <div class="modal-actions">
+          <button type="button" id="btnResume" class="primary-btn">Resume</button>
+          <button type="button" id="btnPauseRestart" class="primary-btn">Restart Level</button>
         </div>
       </div>
     </div>

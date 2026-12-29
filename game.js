@@ -491,6 +491,9 @@
   const btnRestart = document.getElementById('btnRestart');
   const btnMute = document.getElementById('btnMute');
   const muteIcon = document.getElementById('muteIcon');
+  const btnPause = document.getElementById('btnPause');
+  const btnResume = document.getElementById('btnResume');
+  const btnPauseRestart = document.getElementById('btnPauseRestart');
 
   const homeOverlay = document.getElementById('homeOverlay');
   const instructionsOverlay = document.getElementById('instructionsOverlay');
@@ -499,6 +502,7 @@
   const storyOverlay = document.getElementById('storyOverlay');
   const completeOverlay = document.getElementById('completeOverlay');
   const victoryOverlay = document.getElementById('victoryOverlay');
+  const pauseOverlay = document.getElementById('pauseOverlay');
 
   const btnStartGame = document.getElementById('btnStartGame');
   const btnInstructions = document.getElementById('btnInstructions');
@@ -513,7 +517,7 @@
   const btnReturnTitle = document.getElementById('btnReturnTitle');
 
   // ----------------------------- Game State ---------------------------------
-  let mode = 'home'; // 'home' | 'instructions' | 'exit' | 'title' | 'story' | 'playing' | 'complete' | 'victory'
+  let mode = 'home'; // 'home' | 'instructions' | 'exit' | 'title' | 'story' | 'playing' | 'paused' | 'complete' | 'victory'
   let lanterns = [];
   let shootingStars = [];
   let shootingTimer = 1.6;
@@ -676,6 +680,16 @@
       const el = document.getElementById(`stars-${i}`);
       if (el) el.textContent = starStr(progress.stars[i] || 0);
     }
+
+    document.querySelectorAll('.lvl-pill').forEach((button) => {
+      const level = Number(button.dataset.level);
+      const unlocked = level === 0 || Boolean(progress.stars[level - 1]);
+      button.classList.toggle('locked', !unlocked);
+      button.disabled = !unlocked;
+      button.title = unlocked
+        ? `Play ${LEVELS[level].name}`
+        : `Complete ${LEVELS[level - 1].name} to unlock`;
+    });
   }
 
   // ----------------------------- Ambient Scenery ----------------------------
@@ -868,6 +882,7 @@
     storyOverlay.classList.toggle('hidden', mode !== 'story');
     completeOverlay.classList.toggle('hidden', mode !== 'complete');
     victoryOverlay.classList.toggle('hidden', mode !== 'victory');
+    pauseOverlay.classList.toggle('hidden', mode !== 'paused');
 
     const playingUI = mode === 'playing';
     hud.classList.toggle('hidden', !playingUI);
@@ -3908,7 +3923,20 @@
       return;
     }
 
+    if (mode === 'paused') {
+      if (code === 'Escape' || code === 'Enter') {
+        setMode('playing');
+        showToast('Adventure resumed', 1.1);
+      }
+      return;
+    }
+
     if (mode !== 'playing') return;
+
+    if (code === 'Escape') {
+      setMode('paused');
+      return;
+    }
 
     if (code === 'KeyA' || code === 'ArrowLeft') keys.left = true;
     if (code === 'KeyD' || code === 'ArrowRight') keys.right = true;
@@ -4146,6 +4174,15 @@
   btnUndo.addEventListener('click', undoLastBridge);
   btnClear.addEventListener('click', clearAllBridges);
   btnRestart.addEventListener('click', () => {
+    loadLevel(levelIndex, false);
+    sfx.playRespawn();
+  });
+  btnPause.addEventListener('click', () => setMode('paused'));
+  btnResume.addEventListener('click', () => {
+    setMode('playing');
+    showToast('Adventure resumed', 1.1);
+  });
+  btnPauseRestart.addEventListener('click', () => {
     loadLevel(levelIndex, false);
     sfx.playRespawn();
   });
