@@ -875,6 +875,12 @@
 
   function setMode(newMode) {
     mode = newMode;
+    if (newMode === 'paused') {
+      keys.left = false;
+      keys.right = false;
+      keys.jump = false;
+      pointer.dragging = false;
+    }
     homeOverlay.classList.toggle('hidden', mode !== 'home');
     instructionsOverlay.classList.toggle('hidden', mode !== 'instructions');
     exitOverlay.classList.toggle('hidden', mode !== 'exit');
@@ -883,6 +889,7 @@
     completeOverlay.classList.toggle('hidden', mode !== 'complete');
     victoryOverlay.classList.toggle('hidden', mode !== 'victory');
     pauseOverlay.classList.toggle('hidden', mode !== 'paused');
+    if (mode === 'title') refreshTitleStars();
 
     const playingUI = mode === 'playing';
     hud.classList.toggle('hidden', !playingUI);
@@ -1213,6 +1220,21 @@
         if (distToSegment(r.x, r.y, sx, sy, tx, ty) < r.r + 6) {
           blocked = true;
           break;
+        }
+      }
+      if (!blocked) {
+        for (const barrier of magicalBarriers) {
+          if (distToSegment(
+            barrier.x + barrier.w / 2,
+            barrier.y + barrier.h / 2,
+            sx,
+            sy,
+            tx,
+            ty
+          ) < barrier.w * 0.75 + 8) {
+            blocked = true;
+            break;
+          }
         }
       }
 
@@ -3866,9 +3888,11 @@
       }
     }
 
-    updatePlatforms(dt);
-    updateMovingObstacles(dt);
-    updateMagicalBarriers(dt);
+    if (mode === 'playing') {
+      updatePlatforms(dt);
+      updateMovingObstacles(dt);
+      updateMagicalBarriers(dt);
+    }
     if (mode === 'playing') {
       updatePlayer(dt);
     }
